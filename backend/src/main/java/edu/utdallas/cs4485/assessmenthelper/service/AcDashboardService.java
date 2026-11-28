@@ -108,23 +108,28 @@ public class AcDashboardService {
     public Metrics metrics() {
         var due = eligibility.findDue();
         var ac = observers.acState();
-        return metrics(due, ac, observers.audit());
+        return metrics(due, eligibility.findDueForParticipation(), ac, observers.audit());
     }
 
     @Transactional(readOnly = true)
     public Metrics metrics(int cycleId) {
-        return metrics(eligibility.findDue(cycleId), observers.acState(cycleId), observers.audit(cycleId));
+        return metrics(
+                eligibility.findDue(cycleId),
+                eligibility.findDueForParticipation(cycleId),
+                observers.acState(cycleId),
+                observers.audit(cycleId));
     }
 
     private Metrics metrics(
             EvaluationEligibilityService.Queue due,
+            EvaluationEligibilityService.Queue participationCohort,
             ObserverEligibilityService.AcState ac,
             ObserverEligibilityService.Audit audit) {
-        if (ac.cycle().cycleId() != due.cycleId())
+        if (ac.cycle().cycleId() != due.cycleId() || !due.cycleId().equals(participationCohort.cycleId()))
             throw new ConflictException("The evaluation cycle changed. Refresh the dashboard.");
         var signedUp = Set.copyOf(signupRepository.findSignedUpProfessorIds(due.cycleId()));
         // Count only due professors who signed up, not all signups in the cycle.
-        int participating = (int) due.faculty().stream()
+        int participating = (int) participationCohort.faculty().stream()
                 .filter(person -> signedUp.contains(person.professorId()))
                 .count();
         var tracked = tracked(due.cycleId());
@@ -157,7 +162,7 @@ public class AcDashboardService {
                 due.cycleLabel(),
                 due.count(),
                 ObserverEligibilityService.LIST_SIZE,
-                new Ratio(participating, due.count()),
+                new Ratio(participating, participationCohort.count()),
                 new Ratio(observerProfessors, signups),
                 new Ratio(matches, signups),
                 missing,

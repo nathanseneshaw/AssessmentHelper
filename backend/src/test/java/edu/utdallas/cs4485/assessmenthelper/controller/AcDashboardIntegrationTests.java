@@ -216,6 +216,42 @@ class AcDashboardIntegrationTests {
     }
 
     @Test
+    void participationRetainsFacultyWhoCompleteAnEvaluationDuringTheCycle() throws Exception {
+        assertThat(eligibility.findDue().faculty()).anyMatch(person -> person.professorId() == AVERY);
+        metrics()
+                .andExpect(jsonPath("$.participation.count").value(5))
+                .andExpect(jsonPath("$.participation.total").value(11));
+
+        var sample =
+                observations.findBySignupIdIn(List.of(signupOf(db, LEANDER))).getFirst();
+        db.insert(new Observation(
+                null,
+                signupOf(db, AVERY),
+                sample.observerId(),
+                sample.templateId(),
+                java.time.LocalDate.of(2026, 11, 5),
+                java.time.LocalTime.of(10, 0),
+                "COMPLETED",
+                true,
+                true,
+                null,
+                null,
+                java.time.LocalDateTime.of(2026, 11, 5, 11, 0),
+                null));
+        Observee avery = only(observees.findByProfessorId(AVERY), o -> o.cycleId() == 1);
+        db.update(new Observee(avery.observeeId(), avery.professorId(), avery.cycleId(), "COMPLETED"));
+        clock.set("2026-11-06T15:00:00Z");
+
+        metrics()
+                .andExpect(jsonPath("$.facultyDue").value(10))
+                .andExpect(jsonPath("$.participation.count").value(5))
+                .andExpect(jsonPath("$.participation.total").value(11));
+        mvc.perform(get("/api/ac-dashboard/cycles/1/metrics").with(user(KAIA)))
+                .andExpect(jsonPath("$.participation.count").value(5))
+                .andExpect(jsonPath("$.participation.total").value(11));
+    }
+
+    @Test
     void surveyCompletionCountsFeedbackFromTheObserveesItIsOfferedTo() throws Exception {
         // The survey opens the day after the 2026-11-15 observation deadline and closes after 2026-12-01.
         clock.set("2026-11-15T15:00:00Z");

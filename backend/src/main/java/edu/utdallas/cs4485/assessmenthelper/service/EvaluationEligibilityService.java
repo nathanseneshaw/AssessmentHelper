@@ -115,6 +115,16 @@ public class EvaluationEligibilityService {
     }
 
     @Transactional(readOnly = true)
+    public Queue findDueForParticipation() {
+        return findQueue(true, null, true);
+    }
+
+    @Transactional(readOnly = true)
+    public Queue findDueForParticipation(int cycleId) {
+        return findQueue(true, cycleId, true);
+    }
+
+    @Transactional(readOnly = true)
     public Queue findAll() {
         return findQueue(null);
     }
@@ -130,6 +140,10 @@ public class EvaluationEligibilityService {
     }
 
     private Queue findQueue(Boolean due, Integer selectedCycleId) {
+        return findQueue(due, selectedCycleId, false);
+    }
+
+    private Queue findQueue(Boolean due, Integer selectedCycleId, boolean participationCohort) {
         LocalDate today = LocalDate.now(clock);
         var futureOnly = java.util.Set.copyOf(cycles.findFutureOnlyProfessorIds(today));
         List<Professor> activeProfessors = professors.findAll().stream()
@@ -169,8 +183,9 @@ public class EvaluationEligibilityService {
             cycle = currentCycles.getFirst();
         }
         var roster = cycles.findRosterProfessors(cycle.cycleId());
-        LocalDate cutoff =
-                roster.isEmpty() ? semester.endDate() : semester.startDate().minusDays(1);
+        LocalDate cutoff = roster.isEmpty() && !participationCohort
+                ? semester.endDate()
+                : semester.startDate().minusDays(1);
         LocalDate asOf = today.isAfter(cutoff) ? cutoff : today;
         if (!roster.isEmpty()) {
             activeProfessors = roster.stream()
