@@ -1697,7 +1697,7 @@ INSERT INTO teaching_history (professor_id, section_id) VALUES
 
 -- Fall 2026 is the current cycle. It is inserted first, so it is evaluation cycle 1.
 INSERT INTO evaluation_cycle (semester_id, signup_deadline, observation_deadline, feedback_deadline, status)
-SELECT semester_id, DATE '2026-10-31', DATE '2026-12-10', DATE '2026-12-11', 'OPEN'
+SELECT semester_id, DATE '2026-10-31', DATE '2026-11-30', DATE '2026-12-11', 'OPEN'
 FROM semester WHERE term = 'Fall' AND academic_year = 2026;
 CREATE LOCAL TEMPORARY TABLE demo_cycle AS
 SELECT c.cycle_id, c.semester_id FROM evaluation_cycle c JOIN semester s ON s.semester_id = c.semester_id
