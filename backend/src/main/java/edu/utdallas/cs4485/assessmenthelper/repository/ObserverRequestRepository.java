@@ -86,7 +86,8 @@ public interface ObserverRequestRepository extends ListCrudRepository<ObserverRe
     void updateStatusAndResponseDate(Integer requestId, String status, LocalDateTime responseDate);
 
     @Modifying
-    @Query("INSERT INTO observer_request_time(request_id, proposed_date, start_time, end_time, status) VALUES (:requestId,:date,:startTime,:endTime,'OFFERED')")
+    @Query(
+            "INSERT INTO observer_request_time(request_id, proposed_date, start_time, end_time, status) VALUES (:requestId,:date,:startTime,:endTime,'OFFERED')")
     void saveOffer(Integer requestId, LocalDate date, java.time.LocalTime startTime, java.time.LocalTime endTime);
 
     @Query("""
@@ -95,14 +96,16 @@ public interface ObserverRequestRepository extends ListCrudRepository<ObserverRe
             WHERE ob.professor_id=:professorId AND r.status='OFFERED' AND t.status='OFFERED'
             AND t.proposed_date=:date AND t.start_time<:endTime AND :startTime<t.end_time
             """)
-    int countOfferConflicts(Integer professorId, LocalDate date, java.time.LocalTime startTime, java.time.LocalTime endTime);
+    int countOfferConflicts(
+            Integer professorId, LocalDate date, java.time.LocalTime startTime, java.time.LocalTime endTime);
 
     @Modifying
     @Query("UPDATE observer_request_time SET status=:status WHERE request_id=:requestId AND status='OFFERED'")
     void closeOffer(Integer requestId, String status);
 
     @Modifying
-    @Query("UPDATE observer_request SET status=:status, response_date=:now WHERE request_id=:requestId AND status='OFFERED'")
+    @Query(
+            "UPDATE observer_request SET status=:status, response_date=:now WHERE request_id=:requestId AND status='OFFERED'")
     int transitionOffer(Integer requestId, String status, LocalDateTime now);
 
     @Query("""

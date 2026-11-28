@@ -425,7 +425,8 @@ class WorkflowEndToEndTests {
                 .getContentAsString();
         int requestId = JsonPath.read(invitation, "$.requestId");
         respond(ARLO, 26, requestId, true).andExpect(status().isNoContent());
-        act(DARIO, "/api/observer-eligibility/faculty/34/requests/" + requestId + "/select").andExpect(status().isNoContent());
+        act(DARIO, "/api/observer-eligibility/faculty/34/requests/" + requestId + "/select")
+                .andExpect(status().isNoContent());
         int observation = observationOf(DARIO, 34);
         clock.set("2026-11-03T13:00:00");
         act(ARLO, "/api/observations/" + observation + "/start").andExpect(status().isOk());

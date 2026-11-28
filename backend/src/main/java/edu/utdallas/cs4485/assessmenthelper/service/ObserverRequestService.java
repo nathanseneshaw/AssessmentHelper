@@ -103,11 +103,14 @@ public class ObserverRequestService {
                 .anyMatch(request -> request.observerId().equals(observerId) && DECLINED.equals(request.status()))) {
             throw new ConflictException("This observer has declined this evaluation and cannot be invited again.");
         }
-        if (history.stream().anyMatch(request -> request.observerId().equals(observerId) && EXPIRED.equals(request.status()))) {
+        if (history.stream()
+                .anyMatch(request -> request.observerId().equals(observerId) && EXPIRED.equals(request.status()))) {
             throw new ConflictException("This invitation has expired and cannot be sent again.");
         }
         var active = history.stream()
-                .filter(request -> PENDING.equals(request.status()) || CONFIRMED.equals(request.status()) || "OFFERED".equals(request.status()))
+                .filter(request -> PENDING.equals(request.status())
+                        || CONFIRMED.equals(request.status())
+                        || "OFFERED".equals(request.status()))
                 .toList();
         var existing = active.stream()
                 .filter(request -> request.observerId().equals(observerId))

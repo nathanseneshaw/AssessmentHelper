@@ -235,12 +235,24 @@ class ObserverEligibilityServiceTests {
         releaseAfterDeadline(target);
         var candidate = list(target).candidates().getFirst();
         var request = requests.create(target, candidate.observerId(), null);
-        observerRequests.updateStatusAndResponseDate(request.requestId(), "OFFERED", LocalDateTime.now(Clock.systemUTC()));
-        observerRequests.saveOffer(request.requestId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 0), LocalTime.of(11, 0));
-        assertThat(observerRequests.countOfferConflicts(candidate.professorId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 30), LocalTime.of(11, 30))).isEqualTo(1);
+        observerRequests.updateStatusAndResponseDate(
+                request.requestId(), "OFFERED", LocalDateTime.now(Clock.systemUTC()));
+        observerRequests.saveOffer(
+                request.requestId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 0), LocalTime.of(11, 0));
+        assertThat(observerRequests.countOfferConflicts(
+                        candidate.professorId(),
+                        LocalDate.of(2026, 10, 21),
+                        LocalTime.of(10, 30),
+                        LocalTime.of(11, 30)))
+                .isEqualTo(1);
         service.expireOffers();
         assertThat(requests.findById(request.requestId()).status()).isEqualTo("EXPIRED");
-        assertThat(observerRequests.countOfferConflicts(candidate.professorId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 30), LocalTime.of(11, 30))).isZero();
+        assertThat(observerRequests.countOfferConflicts(
+                        candidate.professorId(),
+                        LocalDate.of(2026, 10, 21),
+                        LocalTime.of(10, 30),
+                        LocalTime.of(11, 30)))
+                .isZero();
     }
 
     @Test
@@ -260,10 +272,12 @@ class ObserverEligibilityServiceTests {
         assertThat(observationsOf(target)).hasSize(1);
         assertThat(service.facultyState(candidates.get(1).professorId()).notifications())
                 .extracting(ObserverEligibilityService.Notification::message)
-                .contains("Thank you for offering to observe Dario Hollowell. Another observer has been selected for this evaluation.");
+                .contains(
+                        "Thank you for offering to observe Dario Hollowell. Another observer has been selected for this evaluation.");
         assertThat(service.facultyState(candidates.get(2).professorId()).notifications())
                 .extracting(ObserverEligibilityService.Notification::message)
-                .contains("Dario Hollowell's request for an observation has been rescinded because another observer was selected.");
+                .contains(
+                        "Dario Hollowell's request for an observation has been rescinded because another observer was selected.");
     }
 
     @Test

@@ -24,9 +24,10 @@ export function FacultyAcceptedObservers() {
   const selected = requests.find((r) => r.status === "CONFIRMED");
   const offers = requests.filter((r) => r.status === "OFFERED");
   const confirming = offers.find((r) => r.requestId === confirmId);
+  const confirmingId = confirming?.requestId;
   useEffect(() => {
-    if (confirming) confirmHeading.current?.focus();
-  }, [confirming?.requestId]);
+    if (confirmingId !== undefined) confirmHeading.current?.focus();
+  }, [confirmingId]);
   async function select(requestId: number) {
     if (!id || busy) return;
     setBusy(true);
