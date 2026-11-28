@@ -230,9 +230,11 @@ class WorkflowEndToEndTests {
 
         mvc.perform(as(DARIO, get("/api/observer-eligibility/faculty/34")))
                 .andExpect(jsonPath("$.outgoing[0].observerName").value("Arlo Glimmerton"))
-                .andExpect(jsonPath("$.outgoing[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.outgoing[0].status").value("OFFERED"))
                 .andExpect(jsonPath("$.notifications[0].message")
                         .value("Arlo Glimmerton accepted your observation request for CS 3345.005."));
+        act(DARIO, "/api/observer-eligibility/faculty/34/requests/" + requestId + "/select")
+                .andExpect(status().isNoContent());
         mvc.perform(as(DARIO, get("/api/professors/34/observer-requests")))
                 .andExpect(jsonPath("$[0].unavailableReason")
                         .value("An observation is already scheduled for this signup."));
@@ -421,7 +423,9 @@ class WorkflowEndToEndTests {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        respond(ARLO, 26, JsonPath.read(invitation, "$.requestId"), true).andExpect(status().isNoContent());
+        int requestId = JsonPath.read(invitation, "$.requestId");
+        respond(ARLO, 26, requestId, true).andExpect(status().isNoContent());
+        act(DARIO, "/api/observer-eligibility/faculty/34/requests/" + requestId + "/select").andExpect(status().isNoContent());
         int observation = observationOf(DARIO, 34);
         clock.set("2026-11-03T13:00:00");
         act(ARLO, "/api/observations/" + observation + "/start").andExpect(status().isOk());

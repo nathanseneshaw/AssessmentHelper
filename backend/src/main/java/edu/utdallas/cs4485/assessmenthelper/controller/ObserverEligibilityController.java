@@ -107,6 +107,13 @@ public class ObserverEligibilityController {
         service.respond(id, requestId, body.accept(), body.observationDate());
     }
 
+    @PostMapping("/faculty/{id}/requests/{requestId}/select")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@professorAccess.isSelf(principal, #id)")
+    public void select(@PathVariable int id, @PathVariable int requestId) {
+        service.selectOffer(id, requestId);
+    }
+
     @GetMapping("/faculty/{id}/requests/{requestId}/dates")
     @PreAuthorize("@professorAccess.isSelf(principal, #id)")
     public List<java.time.LocalDate> dates(@PathVariable int id, @PathVariable int requestId) {

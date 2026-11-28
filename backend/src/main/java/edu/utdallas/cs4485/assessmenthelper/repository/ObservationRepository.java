@@ -16,6 +16,8 @@ import org.springframework.data.repository.ListCrudRepository;
 public interface ObservationRepository extends ListCrudRepository<Observation, Integer> {
     List<Observation> findBySignupIdIn(Collection<Integer> signupIds);
 
+    List<Observation> findBySignupId(Integer signupId);
+
     @Lock(LockMode.PESSIMISTIC_WRITE)
     Optional<Observation> findForUpdateByObservationId(Integer observationId);
 

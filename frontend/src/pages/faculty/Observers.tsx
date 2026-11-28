@@ -15,12 +15,16 @@ const statusLabels = {
   CONFIRMED: "Confirmed",
   DECLINED: "Declined",
   EXPIRED: "Expired",
+  OFFERED: "Accepted offer",
+  RESCINDED: "Rescinded",
 };
 const statusClasses = {
   PENDING: "bg-peach text-brand-orange",
   CONFIRMED: "bg-mist text-brand-green",
   DECLINED: "bg-btn-light text-ink/70",
   EXPIRED: "bg-btn-light text-ink/70",
+  OFFERED: "bg-mist text-brand-green",
+  RESCINDED: "bg-btn-light text-ink/70",
 };
 
 function message(error: unknown) {
@@ -87,11 +91,18 @@ function RequestForm({ professorId }: { professorId: number }) {
   const activeRequests =
     selected?.requests.filter(
       ({ request }) =>
-        request.status === "PENDING" || request.status === "CONFIRMED",
+        request.status === "PENDING" ||
+        request.status === "CONFIRMED" ||
+        request.status === "OFFERED",
     ) ?? [];
   const declinedObservers = new Set(
     selected?.requests
-      .filter(({ request }) => request.status === "DECLINED")
+      .filter(
+        ({ request }) =>
+          request.status === "DECLINED" ||
+          request.status === "EXPIRED" ||
+          request.status === "RESCINDED",
+      )
       .map(({ request }) => request.observerId) ?? [],
   );
   const confirmed = activeRequests.find(
@@ -225,7 +236,7 @@ function RequestForm({ professorId }: { professorId: number }) {
             <p className="rounded-lg bg-mist p-3 text-sm">
               {confirmed
                 ? `${activeRequests.filter(({ request }) => request.status === "CONFIRMED").length} confirmed; ${activeRequests.filter(({ request }) => request.status === "PENDING").length} pending. Other observers can still respond to their requests.`
-                : `${activeRequests.length} of 5 requests pending. Each observer can respond independently.`}
+                : `${activeRequests.length} of 5 requests pending or accepted. Each observer can respond independently.`}
             </p>
           )}
           {!blocked && (
@@ -279,7 +290,14 @@ function RequestForm({ professorId }: { professorId: number }) {
                         </span>
                         {declinedObservers.has(item.observerId) && (
                           <span className="block text-brand-red text-xs">
-                            Declined — cannot invite again for this evaluation
+                            {selected.requests.some(
+                              ({ request }) =>
+                                request.observerId === item.observerId &&
+                                request.status === "DECLINED",
+                            )
+                              ? "Declined"
+                              : "Expired"}{" "}
+                            — cannot invite again for this evaluation
                           </span>
                         )}
                       </span>

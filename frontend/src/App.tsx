@@ -22,6 +22,7 @@ import { FacultyObservationsForMe } from "./pages/faculty/ObservationsForMe";
 import { FacultyObservationsForOthers } from "./pages/faculty/ObservationsForOthers";
 import { FacultyObserverRequests } from "./pages/faculty/ObserverRequests";
 import { FacultyObservers } from "./pages/faculty/Observers";
+import { FacultyAcceptedObservers } from "./pages/faculty/AcceptedObservers";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFound } from "./pages/NotFound";
 
@@ -61,6 +62,10 @@ export function App() {
               <Route path="/faculty" element={<FacultyDashboard />}>
                 <Route path="signup" element={<FacultyEvaluationSignup />} />
                 <Route path="observers" element={<FacultyObservers />} />
+                <Route
+                  path="accepted-observers"
+                  element={<FacultyAcceptedObservers />}
+                />
                 <Route path="requests" element={<FacultyObserverRequests />} />
                 <Route path="history" element={<FacultyHistory />} />
                 <Route

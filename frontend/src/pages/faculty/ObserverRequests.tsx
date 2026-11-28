@@ -57,19 +57,30 @@ export function FacultyObserverRequests() {
         <p>Loading requests…</p>
       ) : (
         <div className="max-h-[65vh] space-y-6 overflow-y-auto">
-          {["PENDING", "CONFIRMED", "DECLINED", "EXPIRED"].map((status) => {
+          {[
+            "PENDING",
+            "OFFERED",
+            "CONFIRMED",
+            "DECLINED",
+            "EXPIRED",
+            "RESCINDED",
+          ].map((status) => {
             const requests =
               data.incoming?.filter((r) => r.status === status) ?? [];
             return (
               <section key={status}>
                 <h3 className="mb-3 font-semibold text-brand-green">
-                  {status === "CONFIRMED"
-                    ? "Accepted / Assigned Requests"
-                    : status === "PENDING"
-                      ? "Incoming Requests"
-                      : status === "DECLINED"
-                        ? "Declined Requests"
-                        : "Expired Requests"}{" "}
+                  {status === "OFFERED"
+                    ? "Accepted Offers — Awaiting Selection"
+                    : status === "RESCINDED"
+                      ? "Rescinded Requests"
+                      : status === "CONFIRMED"
+                        ? "Accepted / Assigned Requests"
+                        : status === "PENDING"
+                          ? "Incoming Requests"
+                          : status === "DECLINED"
+                            ? "Declined Requests"
+                            : "Expired Requests"}{" "}
                   ({requests.length})
                 </h3>
                 {!requests.length ? (
@@ -92,7 +103,10 @@ export function FacultyObserverRequests() {
                       )}
                       {r.observationDate && (
                         <p className="mt-1 font-medium">
-                          Observation scheduled: {r.observationDate} at{" "}
+                          {status === "OFFERED"
+                            ? "Proposed date: "
+                            : "Observation scheduled: "}
+                          {r.observationDate} at{" "}
                           {r.section.startTime.slice(0, 5)}
                         </p>
                       )}
@@ -239,7 +253,7 @@ function ObservationDatePicker({
               disabled={disabled || loading || !selected}
               onClick={() => void save()}
             >
-              {pending ? "Accept & Schedule" : "Save Observation Date"}
+              {pending ? "Accept & Propose Date" : "Save Observation Date"}
             </button>
             <button
               type="button"

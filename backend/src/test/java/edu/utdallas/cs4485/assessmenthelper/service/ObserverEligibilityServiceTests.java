@@ -198,13 +198,16 @@ class ObserverEligibilityServiceTests {
 
         service.respond(firstProfessor, request.requestId(), false);
         service.respond(secondProfessor, next.requestId(), true, dateFor(next.requestId()));
-        assertThat(observationsOf(target)).hasSize(1);
-        assertThatThrownBy(() -> requests.create(target, candidates.get(2).observerId(), null))
-                .isInstanceOf(ConflictException.class);
+        assertThat(observationsOf(target)).isEmpty();
+        var pending = requests.create(target, candidates.get(2).observerId(), null);
         assertThat(service.facultyState(DARIO).outgoing())
                 .extracting(ObserverEligibilityService.Request::status)
-                .containsExactlyInAnyOrder("CONFIRMED", "DECLINED");
+                .containsExactlyInAnyOrder("OFFERED", "DECLINED", "PENDING");
         assertThat(notificationCount(DARIO)).isEqualTo(3);
+        service.selectOffer(DARIO, next.requestId());
+        assertThat(observationsOf(target)).hasSize(1);
+        assertThat(requests.findById(pending.requestId()).status()).isEqualTo("RESCINDED");
+        assertThatThrownBy(() -> service.selectOffer(DARIO, next.requestId())).isInstanceOf(ConflictException.class);
     }
 
     @Test
@@ -227,6 +230,43 @@ class ObserverEligibilityServiceTests {
     }
 
     @Test
+    void offeredTimeIsHeldAndExpiresAtClassStart() {
+        int target = darioSignsUp();
+        releaseAfterDeadline(target);
+        var candidate = list(target).candidates().getFirst();
+        var request = requests.create(target, candidate.observerId(), null);
+        observerRequests.updateStatusAndResponseDate(request.requestId(), "OFFERED", LocalDateTime.now(Clock.systemUTC()));
+        observerRequests.saveOffer(request.requestId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 0), LocalTime.of(11, 0));
+        assertThat(observerRequests.countOfferConflicts(candidate.professorId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 30), LocalTime.of(11, 30))).isEqualTo(1);
+        service.expireOffers();
+        assertThat(requests.findById(request.requestId()).status()).isEqualTo("EXPIRED");
+        assertThat(observerRequests.countOfferConflicts(candidate.professorId(), LocalDate.of(2026, 10, 21), LocalTime.of(10, 30), LocalTime.of(11, 30))).isZero();
+    }
+
+    @Test
+    void selectingOneOfferRescindsOtherOffersAndPendingInvitations() {
+        int target = darioSignsUp();
+        releaseAfterDeadline(target);
+        var candidates = list(target).candidates();
+        var first = requests.create(target, candidates.get(0).observerId(), null);
+        var second = requests.create(target, candidates.get(1).observerId(), null);
+        var third = requests.create(target, candidates.get(2).observerId(), null);
+        service.respond(candidates.get(0).professorId(), first.requestId(), true, dateFor(first.requestId()));
+        service.respond(candidates.get(1).professorId(), second.requestId(), true, dateFor(second.requestId()));
+        service.selectOffer(DARIO, first.requestId());
+        assertThat(requests.findById(first.requestId()).status()).isEqualTo("CONFIRMED");
+        assertThat(requests.findById(second.requestId()).status()).isEqualTo("RESCINDED");
+        assertThat(requests.findById(third.requestId()).status()).isEqualTo("RESCINDED");
+        assertThat(observationsOf(target)).hasSize(1);
+        assertThat(service.facultyState(candidates.get(1).professorId()).notifications())
+                .extracting(ObserverEligibilityService.Notification::message)
+                .contains("Thank you for offering to observe Dario Hollowell. Another observer has been selected for this evaluation.");
+        assertThat(service.facultyState(candidates.get(2).professorId()).notifications())
+                .extracting(ObserverEligibilityService.Notification::message)
+                .contains("Dario Hollowell's request for an observation has been rescinded because another observer was selected.");
+    }
+
+    @Test
     void acceptanceRequiresAnAvailableClassDateAndSavesTheClassTime() {
         int target = darioSignsUp();
         releaseAfterDeadline(target);
@@ -243,6 +283,8 @@ class ObserverEligibilityServiceTests {
         assertThatThrownBy(() -> service.respond(professor, request.requestId(), true, LocalDate.of(2026, 11, 1)))
                 .isInstanceOf(IllegalArgumentException.class);
         service.respond(professor, request.requestId(), true, LocalDate.of(2026, 11, 3));
+        assertThat(observationsOf(target)).isEmpty();
+        service.selectOffer(DARIO, request.requestId());
         assertThat(only(observationsOf(target)).status()).isEqualTo("SCHEDULED");
         assertThat(only(observationsOf(target)).startTime()).isEqualTo(LocalTime.of(13, 0));
     }

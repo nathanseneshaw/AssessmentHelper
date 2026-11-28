@@ -92,6 +92,7 @@ public class ObserverRequestService {
             throw new ConflictException("Choose an active proposed observer from this signup's evaluation cycle.");
         }
         LocalDateTime now = now();
+        eligibility.expireOffers();
         LocalDateTime expires = expirationDate != null ? expirationDate : now.plus(DEFAULT_RESPONSE_WINDOW);
         if (!expires.isAfter(now)) {
             throw new IllegalArgumentException("expirationDate must be in the future");
@@ -102,13 +103,19 @@ public class ObserverRequestService {
                 .anyMatch(request -> request.observerId().equals(observerId) && DECLINED.equals(request.status()))) {
             throw new ConflictException("This observer has declined this evaluation and cannot be invited again.");
         }
+        if (history.stream().anyMatch(request -> request.observerId().equals(observerId) && EXPIRED.equals(request.status()))) {
+            throw new ConflictException("This invitation has expired and cannot be sent again.");
+        }
         var active = history.stream()
-                .filter(request -> PENDING.equals(request.status()) || CONFIRMED.equals(request.status()))
+                .filter(request -> PENDING.equals(request.status()) || CONFIRMED.equals(request.status()) || "OFFERED".equals(request.status()))
                 .toList();
         var existing = active.stream()
                 .filter(request -> request.observerId().equals(observerId))
                 .findFirst();
         if (existing.isPresent()) return existing.get();
+        if (history.stream().map(ObserverRequest::observerId).distinct().count() >= 5) {
+            throw new ConflictException("You can invite at most 5 observers for this evaluation.");
+        }
         if (active.stream().anyMatch(request -> CONFIRMED.equals(request.status()))) {
             throw new ConflictException("This signup already has a confirmed observer request.");
         }

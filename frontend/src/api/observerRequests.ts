@@ -7,7 +7,13 @@ export interface ObserverRequest {
   requestDate: string;
   expirationDate: string;
   responseDate: string | null;
-  status: "PENDING" | "CONFIRMED" | "DECLINED" | "EXPIRED";
+  status:
+    | "PENDING"
+    | "OFFERED"
+    | "CONFIRMED"
+    | "DECLINED"
+    | "EXPIRED"
+    | "RESCINDED";
 }
 
 export interface RequestOptions {

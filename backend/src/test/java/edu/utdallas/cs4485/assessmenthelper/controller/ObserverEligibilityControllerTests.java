@@ -170,7 +170,9 @@ class ObserverEligibilityControllerTests {
 
         mvc.perform(as(DARIO, get("/api/observer-eligibility/faculty/34")))
                 .andExpect(jsonPath("$.outgoing[0].observerName").value("Arlo Glimmerton"))
-                .andExpect(jsonPath("$.outgoing[0].status").value("CONFIRMED"));
+                .andExpect(jsonPath("$.outgoing[0].status").value("OFFERED"));
+        mvc.perform(as(DARIO, post("/api/observer-eligibility/faculty/34/requests/" + requestId + "/select")))
+                .andExpect(status().isNoContent());
     }
 
     @Test
