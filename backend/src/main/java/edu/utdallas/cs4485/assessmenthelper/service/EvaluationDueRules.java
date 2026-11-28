@@ -71,4 +71,39 @@ final class EvaluationDueRules {
         boolean overdue = firstDue.isBefore(semester.startDate()) && !dueThisCycle;
         return new Result(firstDue, dueThisCycle ? recurrence : firstDue, dueThisCycle, overdue);
     }
+
+    /** An evaluation due in an earlier non-teaching semester remains outstanding when teaching resumes. */
+    static LocalDate missedWithoutTeaching(
+            LocalDate anchor,
+            int intervalYears,
+            LocalDate deferralTarget,
+            Semester current,
+            java.util.Collection<Semester> semesters,
+            java.util.Set<Integer> taught) {
+        if (deferralTarget != null) {
+            return semesters.stream()
+                    .filter(s -> s.startDate() != null
+                            && s.endDate() != null
+                            && !deferralTarget.isBefore(s.startDate())
+                            && !deferralTarget.isAfter(s.endDate())
+                            && s.endDate().isBefore(current.startDate())
+                            && !taught.contains(s.semesterId()))
+                    .map(s -> deferralTarget)
+                    .findFirst()
+                    .orElse(null);
+        }
+        LocalDate due = anchor.plusYears(intervalYears);
+        while (due.isBefore(current.startDate())) {
+            LocalDate date = due;
+            if (semesters.stream()
+                    .anyMatch(s -> s.startDate() != null
+                            && s.endDate() != null
+                            && !date.isBefore(s.startDate())
+                            && !date.isAfter(s.endDate())
+                            && s.endDate().isBefore(current.startDate())
+                            && !taught.contains(s.semesterId()))) return date;
+            due = due.plusYears(intervalYears);
+        }
+        return null;
+    }
 }

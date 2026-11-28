@@ -206,8 +206,8 @@ class AcDashboardIntegrationTests {
     @Test
     void committeeSeesTheSeededCycleMetrics() throws Exception {
         metrics().andExpect(status().isOk()).andExpect(content().json("""
-                        {"cycleId":1,"cycleLabel":"Fall 2026","facultyDue":13,"listSize":5,
-                        "participation":{"count":5,"total":13},"observerUtilization":{"count":1,"total":8},
+                        {"cycleId":1,"cycleLabel":"Fall 2026","facultyDue":11,"listSize":5,
+                        "participation":{"count":5,"total":11},"observerUtilization":{"count":1,"total":8},
                         "listSufficiency":{"count":8,"total":8},"missingObservations":0,
                         "surveyCompletion":{"count":0,"total":8},"surveyStatus":"NOT_OPEN",
                         "eligibilityAccuracy":{"incorrect":{"count":0,"total":1},"samePerson":0,

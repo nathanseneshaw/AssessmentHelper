@@ -94,6 +94,23 @@ class ProcessFeedbackIntegrationTests {
         submit(dario, fall2026, ANSWERS).andExpect(status().isForbidden());
     }
 
+    @Test
+    void committeeCanReadSubmittedFeedbackForTheSelectedCycleButFacultyCannot() throws Exception {
+        submit(leander, fall2026, ANSWERS).andExpect(status().isOk());
+        var committee = principal(db, "kaia.clearbrook@example.edu", 1, Role.AC);
+        mvc.perform(get("/api/ac-feedback/cycles/" + fall2026).with(user(committee)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name == 'Leander Coldwell')].schedulingRating")
+                        .value(contains(5)))
+                .andExpect(
+                        jsonPath("$[?(@.name == 'Leander Coldwell')].comments").value(contains("Clear steps.")));
+        mvc.perform(get("/api/ac-feedback/cycles/" + fall2025).with(user(committee)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name == 'Leander Coldwell')]").isEmpty());
+        mvc.perform(get("/api/ac-feedback/cycles/" + fall2026).with(user(keira)))
+                .andExpect(status().isForbidden());
+    }
+
     // Adds a CSRF token the way the frontend gets one (see FacultyObserverRequestIntegrationTests for why the csrf()
     // helper is not used).
     private ResultActions submit(AccountPrincipal principal, int cycleId, String body) throws Exception {

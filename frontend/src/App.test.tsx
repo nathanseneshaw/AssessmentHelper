@@ -54,7 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetBackend();
-  localStorage.removeItem("assessment-helper-theme");
+  sessionStorage.removeItem("assessment-helper-theme");
 });
 
 test.each([
@@ -69,14 +69,14 @@ test.each([
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(toggle.closest(".theme-dark")).not.toBeNull();
-    expect(localStorage.getItem("assessment-helper-theme")).toBe("dark");
+    expect(sessionStorage.getItem("assessment-helper-theme")).toBe("dark");
     cleanup();
     renderAt(path, role);
     const restored = await screen.findByRole("switch", { name: "Dark mode" });
     expect(restored.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(restored);
     expect(restored.getAttribute("aria-checked")).toBe("false");
-    expect(localStorage.getItem("assessment-helper-theme")).toBe("light");
+    expect(sessionStorage.getItem("assessment-helper-theme")).toBe("light");
   },
 );
 

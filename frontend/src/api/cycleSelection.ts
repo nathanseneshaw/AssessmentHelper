@@ -29,6 +29,7 @@ export function selectedCyclePath(path: string, method: string): string {
     "/api/ac-dashboard/metrics": `/api/ac-dashboard/cycles/${cycleId}/metrics`,
     "/api/ac-dashboard/observations": `/api/ac-dashboard/cycles/${cycleId}/observations`,
     "/api/missing-observations": `/api/cycles/${cycleId}/missing-observations`,
+    "/api/ac-feedback": `/api/ac-feedback/cycles/${cycleId}`,
   };
   return paths[path] ?? path;
 }

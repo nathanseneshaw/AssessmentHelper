@@ -6,6 +6,7 @@ import edu.utdallas.cs4485.assessmenthelper.entity.EvaluationPolicy;
 import edu.utdallas.cs4485.assessmenthelper.entity.Professor;
 import edu.utdallas.cs4485.assessmenthelper.repository.ProfessorRepository;
 import edu.utdallas.cs4485.assessmenthelper.repository.SemesterRepository;
+import edu.utdallas.cs4485.assessmenthelper.repository.TeachingHistoryRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,6 +29,7 @@ public class EvaluationDeadlineService {
     private final SemesterRepository semesterRepository;
     private final Clock clock;
     private final edu.utdallas.cs4485.assessmenthelper.repository.EvaluationDeferralRepository deferrals;
+    private final TeachingHistoryRepository teaching;
 
     public EvaluationDeadlineService(
             ProfessorRepository professorRepository,
@@ -35,13 +37,15 @@ public class EvaluationDeadlineService {
             EvaluationRecordService recordService,
             SemesterRepository semesterRepository,
             Clock clock,
-            edu.utdallas.cs4485.assessmenthelper.repository.EvaluationDeferralRepository deferrals) {
+            edu.utdallas.cs4485.assessmenthelper.repository.EvaluationDeferralRepository deferrals,
+            TeachingHistoryRepository teaching) {
         this.professorRepository = professorRepository;
         this.policyService = policyService;
         this.recordService = recordService;
         this.semesterRepository = semesterRepository;
         this.clock = clock;
         this.deferrals = deferrals;
+        this.teaching = teaching;
     }
 
     /**
@@ -98,8 +102,18 @@ public class EvaluationDeadlineService {
                     .max(naturalOrder())
                     .orElse(null);
             result = EvaluationDueRules.deferred(result, target, current.getFirst());
+            var taught = teaching.findTeachingSemesters().stream()
+                    .filter(row -> row.professorId().equals(professorId))
+                    .map(TeachingHistoryRepository.TeachingSemester::semesterId)
+                    .collect(java.util.stream.Collectors.toSet());
+            LocalDate missedWithoutTeaching = EvaluationDueRules.missedWithoutTeaching(
+                    anchor, policy.evaluationIntervalYears(), target, current.getFirst(), allSemesters, taught);
+            if (taught.contains(current.getFirst().semesterId()) && missedWithoutTeaching != null)
+                result = new EvaluationDueRules.Result(result.firstDue(), missedWithoutTeaching, false, true);
             nextDue = result.nextDue();
-            overdue = result.overdue() && EvaluationDueRules.applies(professor, policy);
+            overdue = result.overdue()
+                    && taught.contains(current.getFirst().semesterId())
+                    && EvaluationDueRules.applies(professor, policy);
         }
 
         return new EvaluationDeadline(

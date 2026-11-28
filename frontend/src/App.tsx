@@ -11,6 +11,7 @@ import { AcObservations } from "./pages/ac/Observations";
 import { AcObserverMatching } from "./pages/ac/ObserverMatching";
 import { AcOverview } from "./pages/ac/Overview";
 import { AcReports } from "./pages/ac/Reports";
+import { AcEvaluationFeedback } from "./pages/ac/EvaluationFeedback";
 import { AcSignups } from "./pages/ac/Signups";
 import { Forbidden } from "./pages/Forbidden";
 import { FacultyDashboard } from "./pages/faculty/Dashboard";
@@ -53,6 +54,7 @@ export function App() {
               <Route path="form-template" element={<AcFormTemplate />} />
               <Route path="email-templates" element={<AcEmailTemplates />} />
               <Route path="reports" element={<AcReports />} />
+              <Route path="feedback" element={<AcEvaluationFeedback />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>

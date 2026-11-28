@@ -11,6 +11,7 @@ type Status =
   | "Upcoming"
   | "Overdue"
   | "Due next semester"
+  | "Not teaching"
   | "Unconfigured";
 
 interface QueueRow {
@@ -43,6 +44,7 @@ const STATUS_COLORS: Record<Status, string> = {
   Due: "text-brand-orange",
   Upcoming: "text-brand-green",
   "Due next semester": "text-brand-green",
+  "Not teaching": "text-muted",
   Overdue: "text-brand-red",
   Unconfigured: "text-muted",
 };

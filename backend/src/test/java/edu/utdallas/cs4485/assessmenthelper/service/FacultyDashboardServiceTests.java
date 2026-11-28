@@ -215,6 +215,7 @@ class FacultyDashboardServiceTests {
                 LocalDate.parse("2027-05-01"),
                 "OPEN"));
         clock.set("2027-01-20");
+        db.insert(new edu.utdallas.cs4485.assessmenthelper.entity.TeachingHistory(null, DARIO, 323));
         assertThat(eligibility.findDue().faculty()).anyMatch(f -> f.professorId() == DARIO);
         assertThat(service.dashboard(DARIO).evaluation().status()).isEqualTo(EvaluationStatus.NOT_SIGNED_UP);
     }

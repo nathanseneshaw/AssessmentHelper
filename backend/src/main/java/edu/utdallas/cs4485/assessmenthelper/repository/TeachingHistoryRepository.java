@@ -7,6 +7,14 @@ import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 
 public interface TeachingHistoryRepository extends ListCrudRepository<TeachingHistory, Integer> {
+    record TeachingSemester(Integer professorId, Integer semesterId) {}
+
+    @Query("""
+            SELECT DISTINCT t.professor_id, s.semester_id FROM teaching_history t
+            JOIN course_section s ON s.section_id=t.section_id
+            """)
+    List<TeachingSemester> findTeachingSemesters();
+
     List<TeachingHistory> findByProfessorId(Integer professorId);
 
     boolean existsByProfessorIdAndSectionId(Integer professorId, Integer sectionId);

@@ -11,7 +11,7 @@ import {
 import { useCycleReadOnly } from "../../layouts/CycleAccess";
 
 const secondary =
-  "rounded-md border border-line bg-[#f7f6f2] px-6 py-2 text-sm hover:bg-mist disabled:opacity-50";
+  "rounded-md border border-line bg-cream px-6 py-2 text-sm hover:bg-mist disabled:opacity-50";
 const primary =
   "rounded-lg bg-brand-orange px-6 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50";
 
@@ -232,7 +232,7 @@ export function OverdueEvaluations({
                 readOnly
                 type="email"
                 value={email.recipient}
-                className="rounded-lg border border-line bg-[#f7f6f2] p-3 text-ink"
+                className="rounded-lg border border-line bg-cream p-3 text-ink"
               />
             </label>
             <label className="flex flex-col gap-2 text-sm text-muted">
@@ -319,7 +319,7 @@ export function OverdueEvaluations({
               </thead>
               <tbody>
                 {queue.faculty.map((person) => (
-                  <tr key={person.professorId} className="even:bg-[#f7f6f2]">
+                  <tr key={person.professorId} className="even:bg-cream">
                     <td className="px-2 py-3 font-semibold">{person.name}</td>
                     <td className="px-2 py-3">{rankLabel(person.rank)}</td>
                     <td className="px-2 py-3">

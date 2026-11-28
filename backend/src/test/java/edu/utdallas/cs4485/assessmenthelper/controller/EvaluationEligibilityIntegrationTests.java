@@ -73,14 +73,14 @@ class EvaluationEligibilityIntegrationTests {
     private EvaluationEligibilityService service;
 
     @Test
-    void seededProfessorsProduceThirteenDueFifteenOverdueAndSeventyThreeUpcoming() throws Exception {
+    void seededProfessorsExcludeNonTeachingFacultyFromDueAndOverdue() throws Exception {
         mvc.perform(get("/api/due-evaluations"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.count").value(13))
+                .andExpect(jsonPath("$.count").value(11))
                 .andExpect(jsonPath("$.cycleLabel").value("Fall 2026"));
         mvc.perform(get("/api/overdue-evaluations"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.count").value(15));
+                .andExpect(jsonPath("$.count").value(5));
         mvc.perform(get("/api/evaluation-eligibility"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(101));
@@ -88,7 +88,8 @@ class EvaluationEligibilityIntegrationTests {
                 .hasSize(73);
         assertThat(service.findDue().faculty())
                 .extracting(EvaluationEligibilityService.Faculty::professorId)
-                .contains(HOLLIS);
+                .contains(HOLLIS)
+                .doesNotContain(1, 6); // Adele and Emeric have no Fall 2026 teaching sections.
         assertThat(service.findOverdue().faculty())
                 .extracting(EvaluationEligibilityService.Faculty::professorId)
                 .contains(LEANDER);
@@ -113,8 +114,8 @@ class EvaluationEligibilityIntegrationTests {
                 .filteredOn(
                         n -> n.professorId() == HOLLIS && n.body().equals("Dear Professor Carrowmore, please sign up."))
                 .hasSize(1);
-        assertThat(service.findDue().count()).isEqualTo(13);
-        assertThat(service.findOverdue().count()).isEqualTo(15);
+        assertThat(service.findDue().count()).isEqualTo(11);
+        assertThat(service.findOverdue().count()).isEqualTo(5);
     }
 
     @Test

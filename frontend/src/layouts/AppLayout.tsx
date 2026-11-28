@@ -13,7 +13,7 @@ export function AppLayout() {
   const [revision, setRevision] = useState(0);
   const [dark, setDark] = useState(() => {
     try {
-      return localStorage.getItem("assessment-helper-theme") === "dark";
+      return sessionStorage.getItem("assessment-helper-theme") === "dark";
     } catch {
       return false;
     }
@@ -23,7 +23,7 @@ export function AppLayout() {
     const next = !dark;
     setDark(next);
     try {
-      localStorage.setItem("assessment-helper-theme", next ? "dark" : "light");
+      sessionStorage.setItem("assessment-helper-theme", next ? "dark" : "light");
     } catch {
       // The current session still retains the preference if storage is unavailable.
     }
