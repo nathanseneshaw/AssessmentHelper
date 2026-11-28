@@ -23,7 +23,10 @@ export function AppLayout() {
     const next = !dark;
     setDark(next);
     try {
-      sessionStorage.setItem("assessment-helper-theme", next ? "dark" : "light");
+      sessionStorage.setItem(
+        "assessment-helper-theme",
+        next ? "dark" : "light",
+      );
     } catch {
       // The current session still retains the preference if storage is unavailable.
     }
