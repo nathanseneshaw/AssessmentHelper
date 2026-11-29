@@ -116,9 +116,6 @@ public class ObserverRequestService {
                 .filter(request -> request.observerId().equals(observerId))
                 .findFirst();
         if (existing.isPresent()) return existing.get();
-        if (history.stream().map(ObserverRequest::observerId).distinct().count() >= 5) {
-            throw new ConflictException("You can invite at most 5 observers for this evaluation.");
-        }
         if (active.stream().anyMatch(request -> CONFIRMED.equals(request.status()))) {
             throw new ConflictException("This signup already has a confirmed observer request.");
         }

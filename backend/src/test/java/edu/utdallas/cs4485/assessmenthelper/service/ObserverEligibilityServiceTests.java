@@ -329,12 +329,13 @@ class ObserverEligibilityServiceTests {
 
     @Test
     void replacementBatchesNeedAnExhaustedListAndNeverReuseRecommendations() {
+        addUnusedObservers(7);
         int target = darioSignsUp();
         releaseAfterDeadline(target);
-        addUnusedObservers(7);
         // Uninvited recommendations remain, so there is nothing to replace yet.
         assertThatThrownBy(() -> service.regenerate(target)).isInstanceOf(ConflictException.class);
         var original = candidateIds(target);
+        assertThat(original).hasSize(5);
         for (int professor : candidateProfessors(target))
             invitation(target, professor, "DECLINED", LocalDateTime.parse("2026-10-22T10:00:00"));
         int notifications = notificationCount(DARIO);
@@ -349,6 +350,10 @@ class ObserverEligibilityServiceTests {
         assertThat(matching(target).status()).isEqualTo("AWAITING_INVITATION");
         assertThat(notificationCount(DARIO)).isEqualTo(notifications + 1);
         assertThat(options(DARIO).candidates()).hasSize(5);
+        var replacement = options(DARIO).candidates().getFirst();
+        var sent = requests.createFromMatch(DARIO, target, replacement.matchId(), null);
+        assertThat(sent.status()).isEqualTo("PENDING");
+        assertThat(sent.observerId()).isEqualTo(replacement.observerId());
     }
 
     @Test
