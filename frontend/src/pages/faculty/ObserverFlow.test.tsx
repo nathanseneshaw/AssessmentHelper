@@ -24,6 +24,11 @@ beforeEach(() => {
     "/api/observer-eligibility/faculty/1": () => Response.json(state),
     "/api/professors/1/observations": () => Response.json([]),
     "/api/professors/1/dashboard": () => Response.json(dashboard),
+    "/api/observer-eligibility/faculty/1/requests/7/select": (_init, url) => {
+      sent.push({ path: url.pathname, body: {} });
+      if (state.outgoing[0]) state.outgoing[0].status = "CONFIRMED";
+      return new Response(null, { status: 204 });
+    },
     "/api/observer-eligibility/faculty/1/requests/7/schedule": (init, url) => {
       const body = JSON.parse(String(init?.body));
       sent.push({ path: url.pathname, body });
@@ -55,6 +60,36 @@ function open(path: string) {
   render(<App />);
 }
 
+test("selecting an observer requires confirmation and can be cancelled", async () => {
+  state.signup = { ...signup, released: true };
+  state.outgoing = [
+    {
+      requestId: 7,
+      signupId: 1,
+      professorId: 2,
+      observeeName: "Professor 1",
+      observerName: "Professor 2",
+      section,
+      windowStart: "2026-11-01",
+      windowEnd: "2026-11-10",
+      status: "OFFERED",
+      observationDate: "2026-11-03",
+    },
+  ];
+  open("/faculty/accepted-observers");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Select Observer" }),
+  );
+  expect(screen.getByText(/This choice is final/)).toBeDefined();
+  expect(sent).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(sent).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Select Observer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm Selection" }));
+  await screen.findByText(/Selected: Professor 2/);
+  expect(sent).toHaveLength(1);
+});
+
 function pendingRequest() {
   state.incoming = [
     {
@@ -78,7 +113,9 @@ test("observer can accept a request with a date and sees it accepted", async () 
   fireEvent.change(await screen.findByLabelText("Observation date"), {
     target: { value: "2026-11-03" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Accept & Schedule" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Accept & Propose Date" }),
+  );
 
   const accepted = (
     await screen.findByRole("heading", {

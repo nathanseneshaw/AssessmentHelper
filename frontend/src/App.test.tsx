@@ -54,7 +54,31 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetBackend();
+  sessionStorage.removeItem("assessment-helper-theme");
 });
+
+test.each([
+  ["/faculty", "professor"],
+  ["/ac", "ac"],
+] as const)(
+  "dark mode can be toggled and restored on %s",
+  async (path, role) => {
+    renderAt(path, role);
+    const toggle = await screen.findByRole("switch", { name: "Dark mode" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(toggle.closest(".theme-dark")).not.toBeNull();
+    expect(sessionStorage.getItem("assessment-helper-theme")).toBe("dark");
+    cleanup();
+    renderAt(path, role);
+    const restored = await screen.findByRole("switch", { name: "Dark mode" });
+    expect(restored.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(restored);
+    expect(restored.getAttribute("aria-checked")).toBe("false");
+    expect(sessionStorage.getItem("assessment-helper-theme")).toBe("light");
+  },
+);
 
 describe("signed out", () => {
   test.each(["/ac", "/faculty/signup"])(

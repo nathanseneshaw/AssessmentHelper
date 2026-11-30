@@ -212,7 +212,7 @@ function ObservationDetails({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-line bg-[#f7f6f2] px-6 py-2 text-sm hover:bg-mist"
+          className="rounded-md border border-line bg-cream px-6 py-2 text-sm hover:bg-mist"
         >
           Close
         </button>

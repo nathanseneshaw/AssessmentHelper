@@ -33,6 +33,7 @@ export type EligibilityStatus =
   | "Overdue"
   | "Upcoming"
   | "Due next semester"
+  | "Not teaching"
   | "Unconfigured";
 export interface EvaluationFaculty extends OverdueFaculty {
   status: EligibilityStatus;

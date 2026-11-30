@@ -23,6 +23,55 @@
   --font-inter: "Inter", Arial, Helvetica, sans-serif;
 }
 
+/* Signed-in views use semantic colors so the same components work in both themes. */
+.theme-dark {
+  color-scheme: dark;
+  --color-cream: #101c17;
+  --color-ink: #edf5ef;
+  --color-muted: #b7c9bd;
+  --color-mist: #203c2d;
+  --color-peach: #50301e;
+  --color-line: #496153;
+  --color-btn-gray: #52635a;
+  --color-btn-light: #35483d;
+}
+
+.theme-dark .bg-white,
+.theme-dark .bg-neutral-50 {
+  background-color: #1a2c22;
+}
+
+.theme-dark .theme-switch-thumb {
+  background-color: #fff;
+}
+
+.theme-dark .demo-launcher {
+  background-color: #edf5ef;
+  color: #1f2421;
+}
+
+.theme-dark .text-brand-green,
+.theme-dark .text-green-600 {
+  color: #a3d8ac;
+}
+
+.theme-dark .text-brand-orange {
+  color: #ffad6b;
+}
+
+.theme-dark .text-brand-red,
+.theme-dark .text-red-700 {
+  color: #ffb5a9;
+}
+
+.theme-dark .bg-red-50 {
+  background-color: #502b28;
+}
+
+.theme-dark :where(button, input, select, textarea, summary):focus-visible {
+  outline-color: #ffad6b;
+}
+
 @layer base {
   :root {
     font-family: Arial, Helvetica, sans-serif;

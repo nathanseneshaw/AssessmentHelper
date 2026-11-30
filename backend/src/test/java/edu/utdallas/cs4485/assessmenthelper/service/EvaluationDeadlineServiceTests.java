@@ -91,6 +91,7 @@ class EvaluationDeadlineServiceTests {
     void pastDueDateIsOverdue() {
         Professor professor = professor("ASSISTANT", null);
         completeEvaluation(professor, LocalDateTime.of(2025, 1, 1, 9, 0));
+        db.insert(new edu.utdallas.cs4485.assessmenthelper.entity.TeachingHistory(null, professor.professorId(), 298));
 
         EvaluationDeadline deadline = service.findByProfessor(professor.professorId());
         assertThat(deadline.nextDueDate()).isEqualTo(LocalDate.of(2026, 1, 1));

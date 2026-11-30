@@ -11,6 +11,7 @@ import { AcObservations } from "./pages/ac/Observations";
 import { AcObserverMatching } from "./pages/ac/ObserverMatching";
 import { AcOverview } from "./pages/ac/Overview";
 import { AcReports } from "./pages/ac/Reports";
+import { AcEvaluationFeedback } from "./pages/ac/EvaluationFeedback";
 import { AcSignups } from "./pages/ac/Signups";
 import { Forbidden } from "./pages/Forbidden";
 import { FacultyDashboard } from "./pages/faculty/Dashboard";
@@ -22,6 +23,7 @@ import { FacultyObservationsForMe } from "./pages/faculty/ObservationsForMe";
 import { FacultyObservationsForOthers } from "./pages/faculty/ObservationsForOthers";
 import { FacultyObserverRequests } from "./pages/faculty/ObserverRequests";
 import { FacultyObservers } from "./pages/faculty/Observers";
+import { FacultyAcceptedObservers } from "./pages/faculty/AcceptedObservers";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFound } from "./pages/NotFound";
 
@@ -52,6 +54,7 @@ export function App() {
               <Route path="form-template" element={<AcFormTemplate />} />
               <Route path="email-templates" element={<AcEmailTemplates />} />
               <Route path="reports" element={<AcReports />} />
+              <Route path="feedback" element={<AcEvaluationFeedback />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
@@ -61,6 +64,10 @@ export function App() {
               <Route path="/faculty" element={<FacultyDashboard />}>
                 <Route path="signup" element={<FacultyEvaluationSignup />} />
                 <Route path="observers" element={<FacultyObservers />} />
+                <Route
+                  path="accepted-observers"
+                  element={<FacultyAcceptedObservers />}
+                />
                 <Route path="requests" element={<FacultyObserverRequests />} />
                 <Route path="history" element={<FacultyHistory />} />
                 <Route

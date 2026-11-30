@@ -209,6 +209,9 @@ class AcceptanceTests {
                 .getFirst();
         service.respond(observer.professorId(), request.requestId(), true, date);
 
+        assertThat(requestStatus(request.requestId())).isEqualTo("OFFERED");
+        service.selectOffer(DARIO, request.requestId());
+
         assertThat(requestStatus(request.requestId())).isEqualTo("CONFIRMED");
         assertThat(observationCount(signup)).isEqualTo(1);
         assertThat(list(signup).observerName()).isEqualTo(observer.name());

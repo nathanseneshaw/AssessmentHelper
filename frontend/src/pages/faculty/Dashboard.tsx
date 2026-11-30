@@ -450,6 +450,18 @@ export function FacultyDashboard() {
               View Generated Observers
             </button>
           )}
+          {data?.outgoing?.some(
+            (request) =>
+              request.status === "OFFERED" || request.status === "CONFIRMED",
+          ) && !error ? (
+            <Link to="/faculty/accepted-observers" className={observerButton}>
+              View Accepted Observers
+            </Link>
+          ) : (
+            <button type="button" disabled className={observerButton}>
+              View Accepted Observers
+            </button>
+          )}
           {data?.cycle?.signupOpen && !error ? (
             <Link to="/faculty/signup" className={observerButton}>
               Sign Up for Evaluation

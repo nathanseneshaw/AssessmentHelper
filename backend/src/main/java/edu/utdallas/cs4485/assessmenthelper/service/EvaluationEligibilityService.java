@@ -16,6 +16,7 @@ import edu.utdallas.cs4485.assessmenthelper.repository.ObservationRepository;
 import edu.utdallas.cs4485.assessmenthelper.repository.ObserveeRepository;
 import edu.utdallas.cs4485.assessmenthelper.repository.ProfessorRepository;
 import edu.utdallas.cs4485.assessmenthelper.repository.SemesterRepository;
+import edu.utdallas.cs4485.assessmenthelper.repository.TeachingHistoryRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -45,6 +46,7 @@ public class EvaluationEligibilityService {
     private final Clock clock;
     private final edu.utdallas.cs4485.assessmenthelper.repository.EvaluationDeferralRepository deferrals;
     private final EmailTemplateService emailTemplates;
+    private final TeachingHistoryRepository teaching;
 
     public EvaluationEligibilityService(
             ProfessorRepository professors,
@@ -58,7 +60,8 @@ public class EvaluationEligibilityService {
             NotificationEmailSender emailSender,
             Clock clock,
             edu.utdallas.cs4485.assessmenthelper.repository.EvaluationDeferralRepository deferrals,
-            EmailTemplateService emailTemplates) {
+            EmailTemplateService emailTemplates,
+            TeachingHistoryRepository teaching) {
         this.professors = professors;
         this.policies = policies;
         this.semesters = semesters;
@@ -71,6 +74,7 @@ public class EvaluationEligibilityService {
         this.clock = clock;
         this.deferrals = deferrals;
         this.emailTemplates = emailTemplates;
+        this.teaching = teaching;
     }
 
     public record Faculty(
@@ -111,6 +115,16 @@ public class EvaluationEligibilityService {
     }
 
     @Transactional(readOnly = true)
+    public Queue findDueForParticipation() {
+        return findQueue(true, null, true);
+    }
+
+    @Transactional(readOnly = true)
+    public Queue findDueForParticipation(int cycleId) {
+        return findQueue(true, cycleId, true);
+    }
+
+    @Transactional(readOnly = true)
     public Queue findAll() {
         return findQueue(null);
     }
@@ -126,6 +140,10 @@ public class EvaluationEligibilityService {
     }
 
     private Queue findQueue(Boolean due, Integer selectedCycleId) {
+        return findQueue(due, selectedCycleId, false);
+    }
+
+    private Queue findQueue(Boolean due, Integer selectedCycleId, boolean participationCohort) {
         LocalDate today = LocalDate.now(clock);
         var futureOnly = java.util.Set.copyOf(cycles.findFutureOnlyProfessorIds(today));
         List<Professor> activeProfessors = professors.findAll().stream()
@@ -165,8 +183,9 @@ public class EvaluationEligibilityService {
             cycle = currentCycles.getFirst();
         }
         var roster = cycles.findRosterProfessors(cycle.cycleId());
-        LocalDate cutoff =
-                roster.isEmpty() ? semester.endDate() : semester.startDate().minusDays(1);
+        LocalDate cutoff = roster.isEmpty() && !participationCohort
+                ? semester.endDate()
+                : semester.startDate().minusDays(1);
         LocalDate asOf = today.isAfter(cutoff) ? cutoff : today;
         if (!roster.isEmpty()) {
             activeProfessors = roster.stream()
@@ -237,8 +256,15 @@ public class EvaluationEligibilityService {
                 notifiedAt.merge(notification.professorId(), notification.sentAt(), (a, b) -> a.isAfter(b) ? a : b);
         }
         var deferred = deferrals.findAll();
+        var teachingSemesters = teaching.findTeachingSemesters().stream()
+                .collect(Collectors.groupingBy(
+                        TeachingHistoryRepository.TeachingSemester::professorId,
+                        Collectors.mapping(
+                                TeachingHistoryRepository.TeachingSemester::semesterId, Collectors.toSet())));
         List<Faculty> faculty = new ArrayList<>();
         for (Professor professor : activeProfessors) {
+            var taught = teachingSemesters.getOrDefault(professor.professorId(), java.util.Set.of());
+            boolean teachingThisSemester = taught.contains(semester.semesterId());
             var policy = policyMap.get(professor.professorRank());
             LocalDate anchor = lastCompleted.getOrDefault(professor.professorId(), professor.hireDate());
             if (!roster.isEmpty() && (policy == null || anchor == null)) {
@@ -277,6 +303,10 @@ public class EvaluationEligibilityService {
                     .max(Comparator.naturalOrder())
                     .orElse(null);
             result = EvaluationDueRules.deferred(result, target, semester);
+            LocalDate missedWithoutTeaching = EvaluationDueRules.missedWithoutTeaching(
+                    anchor, interval, target, semester, semesterMap.values(), taught);
+            if (teachingThisSemester && missedWithoutTeaching != null)
+                result = new EvaluationDueRules.Result(result.firstDue(), missedWithoutTeaching, false, true);
             // A roster-backed cycle keeps an outstanding obligation overdue, even when a later
             // recurrence would otherwise fall in this semester. An explicit deferral still applies.
             if (!roster.isEmpty() && target == null && result.firstDue().isBefore(semester.startDate())) {
@@ -287,8 +317,8 @@ public class EvaluationEligibilityService {
                 LocalDate overdueDate = result.firstDue().isBefore(incomplete) ? result.firstDue() : incomplete;
                 result = new EvaluationDueRules.Result(result.firstDue(), overdueDate, false, true);
             }
-            boolean dueThisCycle = result.dueThisCycle();
-            boolean overdue = result.overdue();
+            boolean dueThisCycle = teachingThisSemester && result.dueThisCycle();
+            boolean overdue = teachingThisSemester && result.overdue();
             if (due == null || (due ? dueThisCycle : overdue)) {
                 LocalDate dueDate = result.nextDue();
                 String dueSemester = semesterMap.values().stream()
@@ -313,7 +343,9 @@ public class EvaluationEligibilityService {
                         notifiedAt.get(professor.professorId()),
                         target != null && target.isAfter(semester.endDate())
                                 ? "Due next semester"
-                                : dueThisCycle ? "Due" : overdue ? "Overdue" : "Upcoming"));
+                                : !teachingThisSemester && (result.dueThisCycle() || result.overdue())
+                                        ? "Not teaching"
+                                        : dueThisCycle ? "Due" : overdue ? "Overdue" : "Upcoming"));
             }
         }
         faculty.sort(Comparator.comparing(Faculty::name).thenComparing(Faculty::professorId));

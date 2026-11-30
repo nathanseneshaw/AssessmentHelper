@@ -26,6 +26,7 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { label: "Form Template", to: "/ac/form-template" },
     { label: "Email Templates", to: "/ac/email-templates" },
     { label: "Reports & KPIs", to: "/ac/reports" },
+    { label: "Evaluation Feedback", to: "/ac/feedback" },
   ],
   professor: [],
 };

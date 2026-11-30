@@ -206,7 +206,7 @@ export function DemoTool({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="fixed right-4 bottom-4 z-40 rounded-full bg-ink px-5 py-2.5 font-semibold text-sm text-white shadow-lg hover:opacity-90"
+        className="demo-launcher fixed right-4 bottom-4 z-40 rounded-full bg-ink px-5 py-2.5 font-semibold text-sm text-white shadow-lg hover:opacity-90"
       >
         Demo
       </button>

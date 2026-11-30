@@ -22,6 +22,7 @@ class EvaluationEligibilityServiceTests {
     private final ObservationRepository observations = mock(ObservationRepository.class);
     private final EvaluationNotificationRepository notifications = mock(EvaluationNotificationRepository.class);
     private final EvaluationDeferralRepository deferrals = mock(EvaluationDeferralRepository.class);
+    private final TeachingHistoryRepository teaching = mock(TeachingHistoryRepository.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-20T15:00:00Z"), ZoneId.of("America/Chicago"));
     private final EvaluationEligibilityService service = new EvaluationEligibilityService(
             professors,
@@ -35,10 +36,15 @@ class EvaluationEligibilityServiceTests {
             new DisabledNotificationEmailSender(),
             clock,
             deferrals,
-            mock(EmailTemplateService.class));
+            mock(EmailTemplateService.class),
+            teaching);
 
     @BeforeEach
     void setup() {
+        when(teaching.findTeachingSemesters())
+                .thenReturn(java.util.stream.IntStream.rangeClosed(1, 100)
+                        .mapToObj(id -> new TeachingHistoryRepository.TeachingSemester(id, 1))
+                        .toList());
         when(semesters.findAll())
                 .thenReturn(List.of(
                         new Semester(1, "Fall", 2026, LocalDate.of(2026, 8, 24), LocalDate.of(2026, 12, 11)),
@@ -57,6 +63,27 @@ class EvaluationEligibilityServiceTests {
         when(signups.findAll()).thenReturn(List.of());
         when(observations.findAll()).thenReturn(List.of());
         when(notifications.findAll()).thenReturn(List.of());
+    }
+
+    @Test
+    void missedDueSemesterWithoutTeachingIsOverdueInNextTeachingSemester() {
+        when(professors.findAll()).thenReturn(List.of(professor(1, "ASSISTANT", "2025-10-01", true)));
+        when(semesters.findAll())
+                .thenReturn(List.of(
+                        new Semester(1, "Fall", 2026, LocalDate.of(2026, 8, 24), LocalDate.of(2026, 12, 11)),
+                        new Semester(3, "Spring", 2027, LocalDate.of(2027, 1, 19), LocalDate.of(2027, 5, 14))));
+        when(cycles.findAll())
+                .thenReturn(List.of(
+                        new EvaluationCycle(1, 1, null, null, null, "OPEN"),
+                        new EvaluationCycle(3, 3, null, null, null, "OPEN")));
+        when(teaching.findTeachingSemesters())
+                .thenReturn(List.of(new TeachingHistoryRepository.TeachingSemester(1, 3)));
+        assertThat(service.findDue(1).faculty()).isEmpty();
+        assertThat(service.findOverdue(1).faculty()).isEmpty();
+        assertThat(service.findDue(3).faculty()).isEmpty();
+        assertThat(service.findOverdue(3).faculty())
+                .extracting(EvaluationEligibilityService.Faculty::professorId)
+                .containsExactly(1);
     }
 
     @Test

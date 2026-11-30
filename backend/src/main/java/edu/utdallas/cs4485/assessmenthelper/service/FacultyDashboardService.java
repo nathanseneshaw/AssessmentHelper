@@ -203,7 +203,8 @@ public class FacultyDashboardService {
                     o.completedAt());
         } else {
             String signedUp = signupCourse(professorId, cycle.cycleId());
-            boolean needed = due.map(f -> !"Upcoming".equals(f.status())).orElse(false);
+            boolean needed = due.map(f -> "Due".equals(f.status()) || "Overdue".equals(f.status()))
+                    .orElse(false);
             evaluation = new Evaluation(
                     due.map(f -> "Due next semester".equals(f.status())).orElse(false)
                             ? EvaluationStatus.DEFERRED

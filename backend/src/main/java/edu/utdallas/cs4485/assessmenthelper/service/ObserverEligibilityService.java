@@ -395,6 +395,7 @@ public class ObserverEligibilityService {
     }
 
     private AcState acState(Cycle c) {
+        expireOffers();
         // Acceptance can create several observation rows for a signup. Count that signup only once.
         Map<Integer, Signup> distinctSignups = new LinkedHashMap<>();
         signups(c, true).forEach(s -> distinctSignups.putIfAbsent(s.signupId(), s));
@@ -424,7 +425,8 @@ public class ObserverEligibilityService {
                     boolean matched = s.observerName() != null
                             || history.stream()
                                     .anyMatch(r -> "CONFIRMED".equals(r.status()) || "ASSIGNED".equals(r.status()));
-                    boolean pending = history.stream().anyMatch(r -> "PENDING".equals(r.status()));
+                    boolean pending = history.stream()
+                            .anyMatch(r -> "PENDING".equals(r.status()) || "OFFERED".equals(r.status()));
                     var eligible = eligible(s, c);
                     Set<Integer> requested = new HashSet<>();
                     history.forEach(r -> requested.add(r.observerId()));
@@ -847,7 +849,7 @@ public class ObserverEligibilityService {
         requireNotDeferred(signupId);
         if (s.observerName() != null) throw new ConflictException("An observer is already assigned to this signup.");
         var pending = requests(c).stream()
-                .filter(r -> r.signupId() == signupId && "PENDING".equals(r.status()))
+                .filter(r -> r.signupId() == signupId && ("PENDING".equals(r.status()) || "OFFERED".equals(r.status())))
                 .findFirst();
         if (pending.isPresent())
             throw new ConflictException(
@@ -968,6 +970,7 @@ public class ObserverEligibilityService {
     }
 
     private List<Request> requests(Cycle c) {
+        expireOffers();
         observerRequests.expirePendingInCycle(LocalDateTime.now(clock), c.cycleId());
         return observerRequests.findEligibilityRequests(c.cycleId()).stream()
                 .map(r -> new Request(
@@ -985,7 +988,7 @@ public class ObserverEligibilityService {
                 .toList();
     }
 
-    /** Each acceptance records that observer's observation without changing other requests. */
+    /** Acceptances are offers until the observee selects one. */
     public void respond(int professorId, int requestId, boolean accept) {
         respond(professorId, requestId, accept, null);
     }
@@ -1004,26 +1007,22 @@ public class ObserverEligibilityService {
             throw new ConflictException("This request is no longer pending or the observation period is closed.");
         int observer = request.observerId();
         if (accept) {
+            professors.findForUpdateByProfessorId(professorId).orElseThrow();
             if (!eligible(managedSignup(signupId, c), c).contains(observer))
                 throw new ConflictException("You are no longer eligible for this observation.");
             if (observations.findBySignupIdAndObserverId(signupId, observer).isPresent())
                 throw new ConflictException("This observer already has an observation for this signup.");
         }
-        var template = templates.findFirstByActiveStatusTrueOrderByVersionDescTemplateIdDesc();
         if (accept && !availableDates(professorId, requestId).contains(observationDate))
             throw new IllegalArgumentException("Choose an available class date within the observation window.");
-        if (accept && template.isEmpty())
-            throw new ConflictException("Configure an active observation template first.");
         observerRequests.updateStatusAndResponseDate(
-                requestId, accept ? "CONFIRMED" : "DECLINED", LocalDateTime.now(clock));
+                requestId, accept ? "OFFERED" : "DECLINED", LocalDateTime.now(clock));
         if (accept)
-            observations.save(observation(
-                    signupId,
-                    observer,
-                    template.get().templateId(),
+            observerRequests.saveOffer(
+                    requestId,
                     observationDate,
                     r.section().startTime(),
-                    "SCHEDULED"));
+                    r.section().endTime());
         notify(
                 signupOwner(signupId).professorId(),
                 signupId,
@@ -1076,8 +1075,71 @@ public class ObserverEligibilityService {
                     r.section().endTime(),
                     r.section().startTime());
             if (conflicts == 0) result.add(d);
+            if (conflicts == 0
+                    && observerRequests.countOfferConflicts(
+                                    professorId,
+                                    d,
+                                    r.section().startTime(),
+                                    r.section().endTime())
+                            > 0) result.remove(d);
         }
         return result;
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60000)
+    public void expireOffers() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        for (int id : observerRequests.expiredOffers(now.toLocalDate(), now.toLocalTime())) {
+            if (observerRequests.transitionOffer(id, "EXPIRED", now) == 1) observerRequests.closeOffer(id, "EXPIRED");
+        }
+    }
+
+    public void selectOffer(int professorId, int requestId) {
+        var request = observerRequests
+                .findById(requestId)
+                .orElseThrow(() -> new NotFoundException("Observation request not found."));
+        var owner = signupOwner(request.signupId());
+        if (owner.professorId() != professorId) throw new NotFoundException("Observation request not found.");
+        professors.findForUpdateByProfessorId(professorId).orElseThrow();
+        Cycle c = lockCycle(owner.cycleId());
+        List<Request> all = requests(c);
+        Request selected = all.stream()
+                .filter(r -> r.requestId() == requestId && "OFFERED".equals(r.status()))
+                .findFirst()
+                .orElseThrow(() -> new ConflictException("This offer is no longer available."));
+        if (observations.findBySignupId(request.signupId()).size() > 0)
+            throw new ConflictException("An observer has already been selected for this evaluation.");
+        var template = templates
+                .findFirstByActiveStatusTrueOrderByVersionDescTemplateIdDesc()
+                .orElseThrow(() -> new ConflictException("Configure an active observation template first."));
+        if (observerRequests.transitionOffer(requestId, "CONFIRMED", LocalDateTime.now(clock)) != 1)
+            throw new ConflictException("This offer is no longer available.");
+        observations.save(observation(
+                request.signupId(),
+                request.observerId(),
+                template.templateId(),
+                selected.observationDate(),
+                selected.section().startTime(),
+                "SCHEDULED"));
+        for (Request r : all) {
+            if (r.signupId() != request.signupId()) continue;
+            if (r.requestId() == requestId) {
+                observerRequests.closeOffer(r.requestId(), "SELECTED");
+                notify(r.professorId(), r.signupId(), "You have been selected to observe " + r.observeeName() + ".");
+            } else if ("OFFERED".equals(r.status()) || "PENDING".equals(r.status())) {
+                boolean offered = "OFFERED".equals(r.status());
+                observerRequests.updateStatusAndResponseDate(r.requestId(), "RESCINDED", LocalDateTime.now(clock));
+                if (offered) observerRequests.closeOffer(r.requestId(), "RESCINDED");
+                notify(
+                        r.professorId(),
+                        r.signupId(),
+                        offered
+                                ? "Thank you for offering to observe " + r.observeeName()
+                                        + ". Another observer has been selected for this evaluation."
+                                : r.observeeName()
+                                        + "'s request for an observation has been rescinded because another observer was selected.");
+            }
+        }
     }
 
     public void scheduleObservation(int professorId, int requestId, LocalDate observationDate) {
