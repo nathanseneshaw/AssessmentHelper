@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import edu.utdallas.cs4485.assessmenthelper.repository.EvaluationSignupRepository;
 import edu.utdallas.cs4485.assessmenthelper.repository.ObservationRepository;
 import edu.utdallas.cs4485.assessmenthelper.repository.ObserveeRepository;
+import edu.utdallas.cs4485.assessmenthelper.security.Role;
 import edu.utdallas.cs4485.assessmenthelper.service.ObservationService.AuditEvent;
 import edu.utdallas.cs4485.assessmenthelper.service.ObservationService.Status;
 import edu.utdallas.cs4485.assessmenthelper.service.ObservationService.ViewerRole;
@@ -18,8 +19,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Acceptance tests for US31 to US34 (sign-off, observee comments, locking) and US41 (only the people involved can read
- * a record), plus the audit log and link forwarding that the proposal's security section requires.
+ * Acceptance tests for US31 to US34 (sign-off, observee comments, locking) and US41 (only the people involved and the
+ * committee can read a record), plus the audit log and link forwarding that the proposal's security section requires.
  */
 @SpringBootTest
 @Import(AcceptanceSupport.Time.class)
@@ -64,15 +65,14 @@ class SignOffAndLockingAcceptanceTests extends AcceptanceSupport {
     }
 
     @Test
-    void us41_theCommitteeCanReadOnlyACompletedRecordAcrossSchools() {
+    void us41_theCommitteeCanReadADraftAcrossSchoolsUnlessItIsTheObservee() {
         int obs = observationId();
-        keiraSubmits(obs);
-        assertThatThrownBy(() -> observations.detail(obs, kaia())).isInstanceOf(AccessDeniedException.class);
-
-        leanderSigns(obs, null);
+        keiraStarts(obs);
 
         assertThat(observations.detail(obs, kaia()).viewerRole()).isEqualTo(ViewerRole.COMMITTEE);
         assertThat(observations.detail(obs, outsiderCommittee()).viewerRole()).isEqualTo(ViewerRole.COMMITTEE);
+        assertThatThrownBy(() -> observations.detail(obs, as(LEANDER_EMAIL, 1, Role.AC, Role.PROFESSOR)))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     // ---------- US31 / US32: observee sign-off ----------
@@ -203,7 +203,6 @@ class SignOffAndLockingAcceptanceTests extends AcceptanceSupport {
         int obs = observationId();
         keiraStarts(obs);
         observations.detail(obs, keira());
-        // The committee may read the log at any status, though not the record itself.
         assertThat(events(obs)).doesNotContain(AuditEvent.VIEWED);
 
         observations.submit(obs, completeAnswers(obs), keira());

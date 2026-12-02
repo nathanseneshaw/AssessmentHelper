@@ -36,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Observation forms as the observer fills them in and the observee reviews them. The observer sees a form in every
  * status: they start it, save drafts, submit it (their sign-off), and can reopen it read-only afterwards. The observee
  * may read it once it is submitted, then adds comments and signs off, which completes and locks the record. An
- * Assessment Committee member may read a completed record in their school, never edit it, and nobody else may see it.
- * Each of these returns the same {@link Detail}. An observation row is
+ * Assessment Committee member may read it at any status to follow its progress, never edit it, and nobody else may see
+ * it. Each of these returns the same {@link Detail}. An observation row is
  * created when the observer accepts a request, in {@link ObserverEligibilityService#respond}.
  */
 @Service
@@ -257,20 +257,16 @@ public class ObservationService {
 
     /**
      * The role {@code principal} sees the observation in, or null if they may not see it now. The observer always may,
-     * and the observee once the observer has submitted, so never a draft. A committee member may read only a completed
-     * record across all schools. Nobody else may.
+     * and the observee once the observer has submitted, so never a draft, even when the observee is on the committee. A
+     * committee member may read any other record at any status across all schools, to follow its progress. Nobody else
+     * may.
      */
     private static ViewerRole viewerRole(Row o, AccountPrincipal principal) {
         if (isObserver(o, principal)) return ViewerRole.OBSERVER;
-        if (isObservee(o, principal) && (o.status() == Status.SUBMITTED || o.status() == Status.COMPLETED))
-            return ViewerRole.OBSERVEE;
-        if (committeeMayRead(o, principal)) return ViewerRole.COMMITTEE;
+        if (isObservee(o, principal))
+            return o.status() == Status.SUBMITTED || o.status() == Status.COMPLETED ? ViewerRole.OBSERVEE : null;
+        if (principal.isCommitteeMember()) return ViewerRole.COMMITTEE;
         return null;
-    }
-
-    // Committee members read completed records across all schools.
-    private static boolean committeeMayRead(Row o, AccountPrincipal principal) {
-        return principal.isCommitteeMember() && o.status() == Status.COMPLETED;
     }
 
     /**
@@ -422,8 +418,6 @@ public class ObservationService {
         Row o = find(observationId);
         requireCurrentCycle(o);
         if (!o.locked()) throw new ConflictException("Only a locked record can be forwarded.");
-        if (!committeeMayRead(o, principal))
-            throw new AccessDeniedException("Only committee members can forward completed records.");
         if (!professors.existsById(recipientProfessorId)) throw new NotFoundException("Professor not found.");
         log(observationId, AuditEvent.FORWARDED, principal, recipientProfessorId);
         notify(

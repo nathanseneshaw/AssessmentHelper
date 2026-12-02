@@ -52,6 +52,7 @@ export const observationTracking: ObservationTracking = {
   observationDeadline: "2026-11-15",
   observations: [
     tracked(1, "Marlow Fenwick", {
+      observationId: 10,
       observerId: 21,
       observer: "Tessa Quillfeather",
       date: "2026-11-04",
@@ -59,6 +60,7 @@ export const observationTracking: ObservationTracking = {
       status: "SCHEDULED",
     }),
     tracked(2, "Orrin Bramblecote", {
+      observationId: 11,
       observerId: 22,
       observer: "Juniper Ashgrove",
       date: "2026-10-20",
@@ -69,6 +71,7 @@ export const observationTracking: ObservationTracking = {
       completedAt: "2026-10-20T14:15:00",
     }),
     tracked(3, "Cassius Wrenfield", {
+      observationId: 12,
       observerId: 23,
       observer: "Delphine Marrowby",
       date: "2026-10-22",

@@ -111,8 +111,8 @@ function signedOn(timestamp: string | null) {
 }
 
 /**
- * A read-only view of a submitted or completed observation form, for its observer and its observee: who, what and
- * when, every answer, and who has signed off.
+ * A read-only view of an observation form at any status: who, what and when, every answer so far, and who has
+ * signed off.
  */
 export function ObservationRecord({
   observation,

@@ -142,7 +142,7 @@ function ObservationDetails({
   const titleId = useId();
   const [showForm, setShowForm] = useState(false);
   const {
-    data: submittedForm,
+    data: observationForm,
     error: formError,
     reload: reloadForm,
   } = useApiResource<ObservationDetail>(
@@ -162,13 +162,15 @@ function ObservationDetails({
   );
   // Opening the form records a view, so an open log loads again to include it.
   useEffect(() => {
-    if (submittedForm) reloadLog();
-  }, [submittedForm, reloadLog]);
+    if (observationForm) reloadLog();
+  }, [observationForm, reloadLog]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialog.current?.showModal();
     return () => previous?.focus();
   }, []);
+  const formName =
+    observation.status === "COMPLETED" ? "submitted form" : "current form";
   const details = [
     ["Status", STATUS[observation.status].label],
     ...(observation.missingReason
@@ -200,7 +202,9 @@ function ObservationDetails({
         <div>
           <h2 id={titleId} className="font-bold text-xl">
             {showForm
-              ? "Submitted Observation Form"
+              ? observation.status === "COMPLETED"
+                ? "Submitted Observation Form"
+                : "Current Observation Form"
               : observation.status === "DEFERRED"
                 ? "Deferral Details"
                 : "Observation Details"}
@@ -230,7 +234,7 @@ function ObservationDetails({
           ))}
         </dl>
       )}
-      {observation.status === "COMPLETED" && observation.observationId && (
+      {observation.observationId && (
         <div className="mt-6">
           <div className="flex flex-wrap gap-3">
             <button
@@ -238,7 +242,7 @@ function ObservationDetails({
               onClick={() => setShowForm((shown) => !shown)}
               className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
             >
-              {showForm ? "Hide submitted form" : "View submitted form"}
+              {showForm ? `Hide ${formName}` : `View ${formName}`}
             </button>
             <button
               type="button"
@@ -288,10 +292,10 @@ function ObservationDetails({
                     Retry
                   </button>
                 </p>
-              ) : submittedForm ? (
-                <ObservationRecord observation={submittedForm} />
+              ) : observationForm ? (
+                <ObservationRecord observation={observationForm} />
               ) : (
-                <p role="status">Loading submitted form…</p>
+                <p role="status">Loading {formName}…</p>
               )}
             </div>
           )}
@@ -509,8 +513,7 @@ export function AcObservations() {
                         )}
                       </td>
                       <td>
-                        {(row.status === "COMPLETED" ||
-                          row.status === "DEFERRED") && (
+                        {(row.observationId || row.status === "DEFERRED") && (
                           <button
                             type="button"
                             aria-label={`View ${row.observee}'s ${row.status === "DEFERRED" ? "deferral" : "observation"}`}
