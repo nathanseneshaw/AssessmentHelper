@@ -38,10 +38,8 @@ test("switches cycle-scoped requests and prevents writes to a past cycle", async
   );
   const selector = await screen.findByLabelText("Evaluation cycle");
   fireEvent.click(selector);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Spring 2026 Evaluation Cycle" }),
-  );
-  expect(screen.getByText("This past cycle is read-only.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Spring 2026 Past" }));
+  expect(screen.getByText(/is a past cycle\./)).toBeTruthy();
   await screen.findByText("Cycle content");
   await apiFetch("/api/evaluation-eligibility");
   expect(fetched).toBe("/api/evaluation-eligibility/cycles/2");
@@ -80,12 +78,32 @@ test("labels an upcoming cycle in the menu and after selecting it", async () => 
   fireEvent.click(await screen.findByLabelText("Evaluation cycle"));
   fireEvent.click(
     screen.getByRole("button", {
-      name: "Spring 2027 Evaluation Cycle (UPCOMING)",
+      name: "Spring 2027 Upcoming",
     }),
   );
   expect(screen.getByLabelText("Evaluation cycle").textContent).toBe(
-    "Spring 2027 Evaluation Cycle (UPCOMING)",
+    "Spring 2027 Upcoming",
   );
+});
+
+test("closes the cycle menu when clicking outside it", async () => {
+  fakeBackend({
+    "/api/ac/cycles": () =>
+      Response.json([
+        { cycleId: 1, term: "Fall", year: 2026, period: "CURRENT" },
+      ]),
+  });
+  render(
+    <AcCycleScope>
+      <span>Cycle content</span>
+    </AcCycleScope>,
+  );
+  const menu = (await screen.findByLabelText("Evaluation cycle")).closest(
+    "details",
+  ) as HTMLDetailsElement;
+  menu.open = true;
+  fireEvent.pointerDown(document.body);
+  expect(menu.open).toBe(false);
 });
 
 test("keeps the selected historical cycle when navigating to reports", async () => {
@@ -138,10 +156,8 @@ test("keeps the selected historical cycle when navigating to reports", async () 
   window.history.pushState({}, "", "/ac");
   render(<App />);
   fireEvent.click(await screen.findByLabelText("Evaluation cycle"));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Spring 2026 Evaluation Cycle" }),
-  );
-  await screen.findByText("This past cycle is read-only.");
+  fireEvent.click(screen.getByRole("button", { name: "Spring 2026 Past" }));
+  await screen.findByText(/is a past cycle\./);
   fireEvent.click(await screen.findByRole("link", { name: "Reports & KPIs" }));
   await screen.findByRole("heading", { name: "Spring 2026 Cycle" });
   expect(
