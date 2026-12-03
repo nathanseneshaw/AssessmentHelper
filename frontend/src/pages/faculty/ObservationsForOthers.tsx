@@ -10,6 +10,10 @@ import {
 } from "../../api/observations";
 import { observerChanged } from "../../api/observerEligibility";
 import { useAuth } from "../../auth/AuthContext";
+import {
+  AddToCalendar,
+  DownloadAllCalendar,
+} from "../../components/AddToCalendar";
 import { MissingObservations } from "../../components/MissingObservations";
 import { Modal } from "../../components/Modal";
 import { STATUS_COLORS } from "../../components/ObservationRecord";
@@ -64,6 +68,12 @@ function ObservationItem({ row }: { row: ObservationSummary }) {
           <p className={`text-sm ${STATUS_COLORS[row.status]}`}>
             {STATUS_LABELS[row.status]}
           </p>
+          {row.observationDate && row.status !== "COMPLETED" && (
+            <AddToCalendar
+              observationId={row.observationId}
+              context={`the ${row.courseLabel} observation of ${row.observeeName}`}
+            />
+          )}
         </div>
         {row.status === "ACCEPTED" || row.status === "SCHEDULED" ? (
           <button
@@ -127,11 +137,17 @@ export function FacultyObservationsForOthers() {
           accept an observer request.
         </p>
       ) : (
-        <ul className="space-y-4">
-          {rows.map((row) => (
-            <ObservationItem key={row.observationId} row={row} />
-          ))}
-        </ul>
+        <>
+          {id &&
+            rows.some((r) => r.observationDate && r.status !== "COMPLETED") && (
+              <DownloadAllCalendar professorId={id} />
+            )}
+          <ul className="space-y-4">
+            {rows.map((row) => (
+              <ObservationItem key={row.observationId} row={row} />
+            ))}
+          </ul>
+        </>
       )}
     </Modal>
   );
