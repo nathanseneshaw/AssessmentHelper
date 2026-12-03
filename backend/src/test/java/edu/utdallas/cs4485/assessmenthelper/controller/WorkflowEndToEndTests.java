@@ -260,9 +260,11 @@ class WorkflowEndToEndTests {
                 .andExpect(jsonPath("$.viewerRole").value("OBSERVER"))
                 .andExpect(jsonPath("$.observationDate").value("2026-11-03"))
                 .andExpect(jsonPath("$.startTime").value("13:00:00"));
-        // Nobody else reads the form while it is being filled in.
+        // The observee cannot read the form while it is being filled in, but the committee can follow its progress.
         mvc.perform(as(DARIO, get("/api/observations/" + observation))).andExpect(status().isForbidden());
-        mvc.perform(as(KAIA, get("/api/observations/" + observation))).andExpect(status().isForbidden());
+        mvc.perform(as(KAIA, get("/api/observations/" + observation)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viewerRole").value("COMMITTEE"));
 
         saveDraft(ARLO, observation, form(observation).subList(0, 1))
                 .andExpect(status().isOk())
@@ -280,7 +282,6 @@ class WorkflowEndToEndTests {
                 .andExpect(jsonPath("$.viewerRole").value("OBSERVEE"))
                 .andExpect(jsonPath("$.canSign").value(true))
                 .andExpect(jsonPath("$.locked").value(false));
-        mvc.perform(as(KAIA, get("/api/observations/" + observation))).andExpect(status().isForbidden());
         act(ARLO, "/api/observations/" + observation + "/observee-sign").andExpect(status().isForbidden());
         clock.set("2026-11-03T16:40:00");
         mvc.perform(as(DARIO, post("/api/observations/" + observation + "/observee-sign"))

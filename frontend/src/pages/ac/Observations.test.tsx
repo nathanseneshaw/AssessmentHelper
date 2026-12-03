@@ -46,14 +46,6 @@ const auditLog: AuditEntry[] = [
 ];
 
 async function openCompletedDetails() {
-  answerObservations = () =>
-    Response.json({
-      ...observationTracking,
-      observations: observationTracking.observations.map((row) => ({
-        ...row,
-        observationId: row.status === "COMPLETED" ? 11 : null,
-      })),
-    });
   await renderObservations();
   await expandFaculty();
   fireEvent.click(
@@ -78,6 +70,17 @@ beforeEach(() => {
   auditLogRequests = 0;
   fakeBackend({
     "/api/ac-dashboard/observations": () => answerObservations(),
+    "/api/observations/10": () =>
+      Response.json({
+        ...completedObservation,
+        observationId: 10,
+        status: "SCHEDULED",
+        viewerRole: "COMMITTEE",
+        responses: [],
+        submittedAt: null,
+        locked: false,
+        observeeSignedAt: null,
+      }),
     "/api/observations/11": () =>
       Response.json({ ...completedObservation, viewerRole: "COMMITTEE" }),
     "/api/observations/11/audit-log": () => {
@@ -151,7 +154,7 @@ test("each signup shows its observer, course, time and status, and the cards cou
       "CS 3345.001",
       "Nov 4, 8:30 AM",
       "Scheduled",
-      "",
+      "View",
     ],
     [
       "Orrin Bramblecote",
@@ -167,7 +170,7 @@ test("each signup shows its observer, course, time and status, and the cards cou
       "CS 3345.003",
       "Oct 22, 10:00 AM",
       "Missing",
-      "",
+      "View",
     ],
     [
       "Ewan Thistlewood",
@@ -347,6 +350,19 @@ test("AC can view the submitted form from completed observation details", async 
   ).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Hide submitted form" }));
   expect(screen.queryByText("Student Engagement")).toBeNull();
+});
+
+test("AC can view the blank form and audit log of an observation that has not started", async () => {
+  await renderObservations();
+  await expandFaculty();
+  fireEvent.click(
+    screen.getByRole("button", { name: "View Marlow Fenwick's observation" }),
+  );
+  expect(screen.getByRole("button", { name: "View audit log" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "View current form" }));
+  await screen.findByRole("dialog", { name: "Current Observation Form" });
+  await screen.findByText("Student Engagement");
+  expect(screen.getAllByText("No response").length).toBeGreaterThan(0);
 });
 
 test("AC can view the audit log from completed observation details, oldest first", async () => {
