@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { apiFetch } from "../api/client";
 import { setSelectedCycle } from "../api/cycleSelection";
 import {
@@ -19,7 +20,34 @@ interface CycleOption extends CycleDates {
   period: "PAST" | "CURRENT" | "UPCOMING" | "UNAVAILABLE";
 }
 
-export function AcCycleScope({ children }: { children: ReactNode }) {
+const PERIOD_BADGES: Record<
+  CycleOption["period"],
+  { label: string; className: string }
+> = {
+  CURRENT: { label: "Current", className: "bg-mist text-brand-green" },
+  UPCOMING: { label: "Upcoming", className: "bg-peach text-brand-orange" },
+  PAST: { label: "Past", className: "bg-btn-light text-ink/70" },
+  UNAVAILABLE: { label: "Unavailable", className: "bg-red-50 text-brand-red" },
+};
+
+function PeriodBadge({ period }: { period: CycleOption["period"] }) {
+  const badge = PERIOD_BADGES[period];
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 font-medium text-xs ${badge.className}`}
+    >
+      {badge.label}
+    </span>
+  );
+}
+
+export function AcCycleScope({
+  children,
+  pickerSlot,
+}: {
+  children: ReactNode;
+  pickerSlot?: HTMLElement | null;
+}) {
   const [cycles, setCycles] = useState<CycleOption[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +101,28 @@ export function AcCycleScope({ children }: { children: ReactNode }) {
     };
   }, [selectedId, load]);
 
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const details = menu.current;
+      if (details?.open && !details.contains(event.target as Node)) {
+        details.open = false;
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const details = menu.current;
+      if (details?.open && event.key === "Escape") {
+        details.open = false;
+        details.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
   const selected =
     cycles?.find((cycle) => cycle.cycleId === selectedId) ?? null;
   const selectedPeriod = selected?.period;
@@ -121,84 +171,121 @@ export function AcCycleScope({ children }: { children: ReactNode }) {
       : null,
   );
 
+  const closeMenu = () => {
+    if (menu.current) menu.current.open = false;
+  };
+  const menuItem = "block w-full rounded px-3 py-2 text-left hover:bg-mist";
+  const bannerButton =
+    "rounded-md border border-line bg-white px-3 py-1 text-ink hover:bg-mist";
+  const current = cycles?.find((cycle) => cycle.period === "CURRENT");
+
   if (loading) return <p role="status">Loading evaluation cycles…</p>;
+  const picker = (
+    <details ref={menu} className="group relative text-sm">
+      <summary
+        aria-label="Evaluation cycle"
+        className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-ink hover:bg-mist [&::-webkit-details-marker]:hidden"
+      >
+        {selected ? (
+          <>
+            {selected.term} {selected.year}{" "}
+            <PeriodBadge period={selected.period} />
+          </>
+        ) : (
+          "No current evaluation cycle"
+        )}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4 text-muted transition-transform group-open:rotate-180"
+        >
+          <path d="m5 8 5 5 5-5" />
+        </svg>
+      </summary>
+      <div className="absolute left-0 z-20 mt-1 w-max min-w-full rounded-lg border border-line bg-white p-1 text-ink shadow-lg">
+        {cycles?.map((cycle) => (
+          <button
+            key={cycle.cycleId}
+            type="button"
+            aria-pressed={selectedId === cycle.cycleId}
+            className={`${menuItem} flex items-center justify-between gap-6 aria-pressed:bg-mist aria-pressed:font-medium`}
+            onClick={() => {
+              setSelectedId(cycle.cycleId);
+              closeMenu();
+            }}
+          >
+            {cycle.term} {cycle.year} <PeriodBadge period={cycle.period} />
+          </button>
+        ))}
+        <div className="mt-1 border-line border-t pt-1">
+          <button
+            type="button"
+            className={`${menuItem} text-brand-green`}
+            onClick={() => {
+              closeMenu();
+              setSetupOpen(true);
+            }}
+          >
+            + Create New Upcoming Cycle
+          </button>
+        </div>
+      </div>
+    </details>
+  );
+
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end gap-3">
-        <details ref={menu} className="relative min-w-72 text-sm">
-          <summary
-            aria-label="Evaluation cycle"
-            className="cursor-pointer rounded border border-line bg-white p-2"
-          >
-            {selected
-              ? `${selected.term} ${selected.year} Evaluation Cycle${selected.period === "CURRENT" ? " (CURRENT)" : selected.period === "UPCOMING" ? " (UPCOMING)" : selected.period === "UNAVAILABLE" ? " (UNAVAILABLE)" : ""}`
-              : "No current evaluation cycle"}
-          </summary>
-          <div className="absolute z-20 mt-1 w-full rounded border border-line bg-white p-1 shadow-lg">
-            {cycles?.map((cycle) => (
-              <button
-                key={cycle.cycleId}
-                type="button"
-                aria-pressed={selectedId === cycle.cycleId}
-                className="block w-full rounded px-3 py-2 text-left hover:bg-mist"
-                onClick={() => {
-                  setSelectedId(cycle.cycleId);
-                  if (menu.current) menu.current.open = false;
-                }}
-              >
-                {cycle.term} {cycle.year} Evaluation Cycle
-                {cycle.period === "CURRENT"
-                  ? " (CURRENT)"
-                  : cycle.period === "UPCOMING"
-                    ? " (UPCOMING)"
-                    : cycle.period === "UNAVAILABLE"
-                      ? " (UNAVAILABLE)"
-                      : ""}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="block w-full border-line border-t px-3 py-2 text-left text-brand-green hover:bg-mist"
-              onClick={() => {
-                if (menu.current) menu.current.open = false;
-                setSetupOpen(true);
-              }}
-            >
-              + Create New Upcoming Cycle
-            </button>
-          </div>
-        </details>
-        {selected?.period === "UPCOMING" && (
-          <button
-            type="button"
-            className="rounded border border-line bg-white px-4 py-2 text-sm"
-            onClick={() => setEditOpen(true)}
-          >
-            Edit Cycle Dates
-          </button>
-        )}
-        {selected?.period === "UPCOMING" && (
-          <button
-            type="button"
-            className="rounded border border-line bg-white px-4 py-2 text-sm"
-            onClick={() => setFilesOpen(true)}
-          >
-            Replace Cycle Files
-          </button>
-        )}
-      </div>
+      {pickerSlot ? createPortal(picker, pickerSlot) : picker}
       {error && (
         <p role="alert" className="mb-4 text-brand-red">
           {error}
         </p>
       )}
-      {selected?.period === "PAST" && (
-        <p className="mb-4 text-sm text-muted">This past cycle is read-only.</p>
-      )}
-      {selected?.period === "UPCOMING" && (
-        <p className="mb-4 text-sm text-muted">
-          This cycle begins in a future semester.
-        </p>
+      {(selected?.period === "PAST" || selected?.period === "UPCOMING") && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-peach px-4 py-3 text-sm">
+          <p>
+            <span className="font-semibold">
+              {selected.term} {selected.year}
+            </span>{" "}
+            {selected.period === "PAST"
+              ? "is a past cycle."
+              : "begins in a future semester."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {selected.period === "UPCOMING" && (
+              <>
+                <button
+                  type="button"
+                  className={bannerButton}
+                  onClick={() => setEditOpen(true)}
+                >
+                  Edit Cycle Dates
+                </button>
+                <button
+                  type="button"
+                  className={bannerButton}
+                  onClick={() => setFilesOpen(true)}
+                >
+                  Replace Cycle Files
+                </button>
+              </>
+            )}
+            {current && (
+              <button
+                type="button"
+                className={bannerButton}
+                onClick={() => setSelectedId(current.cycleId)}
+              >
+                Back to {current.term} {current.year}
+              </button>
+            )}
+          </div>
+        </div>
       )}
       {checked?.reason && (
         <p role="alert" className="mb-4 text-sm text-brand-red">
