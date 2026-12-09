@@ -95,6 +95,16 @@ Additional development tools:
 
 Sample professors sign in with their email and `Faculty123!`. The committee member, Kaia Clearbrook (`kaia.clearbrook@example.edu`), uses `Committee123!`.
 
+## Keeping Data Between Restarts
+
+The backend uses an in-memory database by default, so every restart goes back to the sample data. To keep data, point it at a database file:
+
+```bash
+SPRING_DATASOURCE_URL='jdbc:h2:file:./data/assessmenthelper;LOCK_TIMEOUT=30000' ./gradlew bootRun
+```
+
+The first start creates `backend/data/assessmenthelper.mv.db` and loads the sample data, and later starts reuse it. Saved databases are not migrated, so delete that file after pulling changes to `schema.sql`.
+
 ## Demo Mode
 
 Demo mode is off by default and has a setting on each side. Start the backend with `APP_DEMO_ENABLED=true ./gradlew bootRun` and the frontend with `BUN_PUBLIC_DEMO_MODE=true bun run dev`.
