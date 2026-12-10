@@ -83,6 +83,8 @@ class EndpointAccessTests {
 
     private static final Set<String> CHECKED_BY_THE_SERVICE = Set.of(
             "GET /api/observations/{observationId}",
+            "GET /api/observations/{observationId}/calendar-event",
+            "GET /api/observations/{observationId}/calendar.ics",
             "POST /api/observations/{observationId}/start",
             "PUT /api/observations/{observationId}/responses",
             "POST /api/observations/{observationId}/submit",

@@ -7,6 +7,10 @@ import {
   useApiResource,
 } from "../../api/observations";
 import { useAuth } from "../../auth/AuthContext";
+import {
+  AddToCalendar,
+  DownloadAllCalendar,
+} from "../../components/AddToCalendar";
 import { Modal } from "../../components/Modal";
 import { STATUS_COLORS } from "../../components/ObservationRecord";
 
@@ -72,30 +76,42 @@ export function FacultyObservationsForMe() {
       ) : !mine.length ? (
         <p>No observations of your classes yet.</p>
       ) : (
-        <ul className="space-y-4">
-          {mine.map((o) => (
-            <li
-              key={o.observationId}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line p-4"
-            >
-              <div>
-                <p className="font-semibold">{o.courseLabel}</p>
-                <p className="mt-1 text-sm">Observer: {o.observerName}</p>
-                <p className="text-muted text-sm">
-                  {o.semesterLabel} ·{" "}
-                  {formatWhen(o.observationDate, o.startTime) ??
-                    "Not scheduled"}
-                </p>
-                <p
-                  className={`mt-1 font-medium text-sm ${STATUS_COLORS[o.status]}`}
-                >
-                  {STATUS_LABELS[o.status]}
-                </p>
-              </div>
-              <Action observation={o} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {id &&
+            mine.some((o) => o.observationDate && o.status !== "COMPLETED") && (
+              <DownloadAllCalendar professorId={id} />
+            )}
+          <ul className="space-y-4">
+            {mine.map((o) => (
+              <li
+                key={o.observationId}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line p-4"
+              >
+                <div>
+                  <p className="font-semibold">{o.courseLabel}</p>
+                  <p className="mt-1 text-sm">Observer: {o.observerName}</p>
+                  <p className="text-muted text-sm">
+                    {o.semesterLabel} ·{" "}
+                    {formatWhen(o.observationDate, o.startTime) ??
+                      "Not scheduled"}
+                  </p>
+                  <p
+                    className={`mt-1 font-medium text-sm ${STATUS_COLORS[o.status]}`}
+                  >
+                    {STATUS_LABELS[o.status]}
+                  </p>
+                  {o.observationDate && o.status !== "COMPLETED" && (
+                    <AddToCalendar
+                      observationId={o.observationId}
+                      context={`the ${o.courseLabel} observation by ${o.observerName}`}
+                    />
+                  )}
+                </div>
+                <Action observation={o} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Modal>
   );
